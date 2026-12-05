@@ -16,8 +16,8 @@ interface KioskLayoutProps {
    */
   header?: boolean;
   /**
-   * Back button target. Defaults to the dashboard, except for the `kasir` role, whose
-   * kiosk is the whole app (they get a sign-out button instead). Null hides it.
+   * Back button target. Defaults to the dashboard for signed-in admins. Hidden for the
+   * `kasir` role (they get a sign-out button) and on a public kiosk with no one signed in.
    */
   exitHref?: string | null;
   /** Session keep-alive period. Default 30 minutes. */
@@ -48,8 +48,13 @@ export function KioskLayout({ children, header = true, exitHref, keepAliveMs }: 
   );
   useKeepAlive({ intervalMs: keepAliveMs, onPing });
 
+  // Public kiosk (no one signed in, e.g. a self-service screen): no way out to the admin.
   const resolvedExit =
-    exitHref !== undefined ? exitHref : user?.role === "kasir" ? null : route("dashboard");
+    exitHref !== undefined
+      ? exitHref
+      : user === null || user.role === "kasir"
+        ? null
+        : route("dashboard");
 
   return (
     <div data-touch className="flex h-dvh flex-col overflow-hidden bg-background">
