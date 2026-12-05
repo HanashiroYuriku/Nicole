@@ -33,15 +33,19 @@ Template ini nanti dipakai untuk membangun aplikasi kiosk koperasi.
 | 2 | Core setup, adaptasi UI, 3 layout, hooks, pengaman 419/HTTPS/versi aset | **Selesai**, diverifikasi (tsc, build, 13 feature test, render di browser) |
 | 3 | Auth username + `is_active`, RBAC, CRUD User (blueprint), Activity Log, ekspor Excel/PDF | **Selesai**, diverifikasi (tsc, build, 36 feature test, alur login → CRUD → ekspor di browser) |
 | 4 | Verifikasi akhir + `DEPLOYMENT_CPANEL.md` + `composer release` | **Selesai**, diverifikasi (ZIP rilis diekstrak ke susunan `nicole/` + `public_html/`, production + `optimize`, login → daftar → ekspor di browser) |
+| 5 | Contoh Produk + kiosk pemesanan + antrean Pesanan kasir + struk + KPI dasbor | **Selesai**, menunggu review (tsc, build, 55 feature test, alur kiosk → struk → kasir selesai, stok habis, upload gambar di browser) |
 
 Akun seeder (`php artisan migrate --seed`): admin `yuriku` dan kasir `riku`, kata sandi `password`.
+Di luar production seeder juga membuat 12 produk contoh (`ProductSeeder`, `firstOrCreate` per SKU).
 
 ## Langkah berikutnya
 
-Template selesai. Proyek berikutnya (aplikasi kiosk koperasi) dibuat dari template ini; tambah
-modul dengan langkah di bawah. Deploy: `DEPLOYMENT_CPANEL.md`.
+Review Tahap 5 oleh user. Setelah itu template selesai; proyek berikutnya (aplikasi kiosk
+koperasi) dibuat dari template ini, dengan modul Produk/Pesanan sebagai titik awal yang boleh
+diubah. Tambah modul dengan langkah di bawah. Deploy: `DEPLOYMENT_CPANEL.md`.
+Versi PHP server klien masih ditanyakan (L13 butuh 8.3+).
 
-## Cara menambah modul baru (contoh acuan: Users)
+## Cara menambah modul baru (contoh acuan: Users; Products untuk upload gambar)
 
 1. Migrasi + model. Enum untuk kolom status/jenis.
 2. `app/Http/Requests/<Modul>/*Request.php` (validasi + normalisasi di `prepareForValidation`).
@@ -120,9 +124,20 @@ app/Services/ActivityLogService.php            log(action, subject, old, new, de
 app/Services/UserQueryService.php              query list user (dipakai halaman + ekspor)
 app/Actions/Users/*                            Create/Update/ResetUserPassword/ToggleUserActive (transaction + log)
 app/Exports/TableExport.php                    dasar ekspor xlsx+pdf (view exports/table.blade.php), PDF maks 1000 baris
-routes/web.php                                 publik: kiosk, keep-alive; guest: login; auth+active: sisanya; role:admin: users, activity-logs
+routes/web.php                                 publik: kiosk (+ POST orders throttle, struk signed), keep-alive; guest: login; auth+active: dasbor, profil, orders; role:admin: products, users, activity-logs
 lang/id/*.php                                  validation, auth, pagination (Bahasa Indonesia)
-tests/Feature/*Test.php                        CoreSafeguards (14), Auth (10), UserManagement (12)
+app/Enums/{ProductCategory,OrderStatus,PaymentMethod}.php  FE: lib/orders.ts (label, opsi, computeTotals)
+app/Models/{Product,Order,OrderItem}.php       uang = integer rupiah; order_items menyimpan salinan nama+harga
+app/Actions/Products/*                         Create/Update (gambar di disk public `products/`, file lama dihapus setelah simpan), ToggleProductActive
+app/Actions/Orders/PlaceOrder.php              checkout kiosk: lockForUpdate produk, cek aktif+stok, harga dari DB, pajak, nomor Ymd-NNNN
+app/Actions/Orders/{Complete,Cancel}Order.php  EnsureOrderOpen::lock (cegah dobel klik); batal = stok kembali
+app/Services/{Product,Order}QueryService.php   list + ekspor; ProductQueryService::catalog() untuk kiosk; OrderQueryService::today() untuk dasbor
+app/Http/Controllers/KioskController.php       index (products dipolling), store → Inertia::flash('order') → dialog, receipt (signed URL 30 menit)
+app/Http/Controllers/{Product,Order}Controller.php  products: admin; orders: semua peran (antrean kasir, polling 10 dtk)
+config/starter.php                             + store (nama/alamat/telp struk), order_tax_rate (ORDER_TAX_RATE, default 0)
+resources/js/components/kiosk/*                cart-store (sessionStorage + useSyncExternalStore, sync dengan katalog), product-tile, cart-panel, order-placed-dialog
+resources/js/pages/kiosk/receipt.tsx           struk pesanan (dipakai kiosk dan halaman Pesanan); lebar kertas diingat per perangkat
+tests/Feature/*Test.php                        CoreSafeguards (14), Auth (10), UserManagement (12), ProductManagement (7), KioskOrder (6), OrderManagement (6)
 ```
 
 ## Konvensi
@@ -169,3 +184,10 @@ tests/Feature/*Test.php                        CoreSafeguards (14), Auth (10), U
 - File Manager cPanel menyembunyikan dotfile: centang *Show Hidden Files* agar `.htaccess` ikut
   tersalin ke `public_html` (tanpa itu semua halaman selain beranda 404).
 - Setelah mengubah `.env` di server, jalankan `php artisan optimize` lagi (config di-cache).
+- Data yang dikirim kiosk hanya `product_id` + `quantity`: harga, pajak, dan stok selalu dari DB
+  di dalam `PlaceOrder`. Keranjang di FE cuma pratinjau.
+- `Inertia::flash()` tidak ikut di HTML halaman pertama, hanya di respons XHR Inertia (alur
+  redirect setelah POST). Di test, baca flash dengan request ber-header `X-Inertia` (lihat
+  `KioskOrderTest::placedOrderFlash`).
+- Upload file saat update: `form.post` + `_method: "put"` + `forceFormData` (PHP tidak membaca
+  multipart pada PUT).

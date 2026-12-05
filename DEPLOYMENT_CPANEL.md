@@ -97,6 +97,11 @@ DB_PASSWORD=kata-sandi-database
 
 SESSION_SECURE_COOKIE=true     # situs memakai https
 # FORCE_HTTPS default true saat APP_ENV=production
+
+STORE_NAME="Seleniasync"       # dicetak di struk
+STORE_ADDRESS="Jl. Contoh No. 1, Kota"
+STORE_PHONE=0812-0000-0000
+ORDER_TAX_RATE=0               # 0.11 untuk PPN 11%; 0 = tanpa baris pajak
 ```
 
 `APP_KEY` dibuat di laptop dengan perintah berikut, lalu salin hasilnya (`base64:...`):
@@ -122,7 +127,7 @@ php artisan optimize
 
 Buka cPanel → **Terminal**, lalu jalankan perintah di atas. Cek dulu `php -v`. Kalau versinya
 berbeda dengan versi PHP situs, pakai path lengkap, misalnya
-`/opt/cpanel/ea-php82/root/usr/bin/php`.
+`/opt/cpanel/ea-php83/root/usr/bin/php`.
 
 ### Tanpa Terminal: Cron Job sekali jalan
 
@@ -135,6 +140,9 @@ cd /home/USER/nicole && /usr/local/bin/php artisan migrate --force --seed >> sto
 Tunggu 1–2 menit. Pastikan `nicole/storage/logs/deploy.log` berisi `DONE`, lalu
 **hapus cron itu**. Kalau dibiarkan, seeder akan terus mengembalikan kata sandi akun bawaan
 menjadi `password`.
+
+Di production seeder hanya membuat dua akun bawaan. Produk contoh hanya dibuat di lokal, jadi
+katalog diisi lewat menu **Produk**.
 
 ## 7. Masuk dan amankan
 

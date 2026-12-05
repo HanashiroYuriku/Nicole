@@ -7,7 +7,7 @@ Redis, atau WebSocket.
 UI diadaptasi dari template Sandrone (Next.js): design token, komponen shadcn/ui (`radix-nova`),
 data table, dan layout. Cocok untuk aplikasi admin, POS/kasir, dan kiosk layar sentuh.
 
-> **Status:** siap dipakai sebagai template (keempat tahap selesai). Panduan deploy:
+> **Status:** siap dipakai sebagai template (lima tahap selesai). Panduan deploy:
 > [DEPLOYMENT_CPANEL.md](DEPLOYMENT_CPANEL.md). Konteks proyek: [NICOLE.md](NICOLE.md).
 
 ## Fitur
@@ -17,6 +17,9 @@ data table, dan layout. Cocok untuk aplikasi admin, POS/kasir, dan kiosk layar s
 - **Modul Pengguna sebagai pola acuan:** FormRequest → Action (transaksi + log) → QueryService,
   dipakai bersama oleh halaman daftar dan ekspor Excel/PDF.
 - **Log aktivitas:** siapa melakukan apa, kapan, dari IP mana, beserta perubahan datanya.
+- **Contoh kiosk pemesanan:** pelanggan memesan di kiosk tanpa login, kasir menerima pembayaran
+  lalu menandai pesanan selesai atau membatalkannya (stok kembali). Harga, pajak, dan stok dihitung
+  ulang di server dalam transaksi. Dilengkapi modul Produk (gambar, stok, ekspor) dan struk.
 - **Tiga layout:** `AppLayout` (sidebar, header, palet perintah Ctrl+K, toast), `AuthLayout`,
   dan `KioskLayout` (layar penuh, target sentuh besar, sesi dijaga tetap hidup).
 - **Data table server-side:** pencarian, filter, rentang tanggal, sorting, dan paginasi tersimpan
@@ -57,6 +60,9 @@ Akun contoh dari seeder (kata sandi `password`, segera ganti di server sungguhan
 | --- | --- | --- |
 | `yuriku` | Hanashiro Yuriku | Admin |
 | `riku` | Riku | Kasir |
+
+Di lokal seeder juga membuat 12 produk contoh toko Seleniasync. Coba alurnya: buka `/kiosk`,
+pesan beberapa produk, lalu masuk sebagai `riku` dan selesaikan pesanan di menu **Pesanan**.
 
 ## Perintah
 
