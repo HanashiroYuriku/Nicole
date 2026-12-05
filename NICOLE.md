@@ -16,7 +16,7 @@ Template ini nanti dipakai untuk membangun aplikasi kiosk koperasi.
 
 ## Aturan kerja dari user (wajib)
 
-- Bahasa: balas dan tulis UI dalam **Bahasa Indonesia**. Tidak ada i18n.
+- Bahasa: balas dan tulis UI dalam **Bahasa Indonesia**. Tidak ada i18n. `README.md` dalam **bahasa Inggris** (untuk GitHub); `NICOLE.md` dan `DEPLOYMENT_CPANEL.md` tetap Bahasa Indonesia.
 - Kerja **bertahap**, berhenti untuk review di akhir tiap tahap (lihat Status).
 - Pragmatis, hindari over-engineering. Tidak ada chart (Recharts/ChartCard sengaja dibuang).
 - **Commit:** prefix `feat|fix|docs|del|chore|refactor|style|test|perf|build|ci`, pesan commit dalam

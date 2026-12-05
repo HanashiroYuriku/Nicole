@@ -1,101 +1,110 @@
 # Nicole
 
-Starter template **Laravel + Inertia.js (tanpa SSR) + React + TypeScript + MySQL** yang siap
-dideploy ke shared hosting cPanel: server produksi hanya butuh PHP dan MySQL, tanpa Node.js,
-Redis, atau WebSocket.
+A **Laravel + Inertia.js (no SSR) + React + TypeScript + MySQL** starter template that deploys
+to cPanel shared hosting: the production server needs only PHP and MySQL, with no Node.js,
+Redis or WebSocket.
 
-UI diadaptasi dari template Sandrone (Next.js): design token, komponen shadcn/ui (`radix-nova`),
-data table, dan layout. Cocok untuk aplikasi admin, POS/kasir, dan kiosk layar sentuh.
+The UI is adapted from the Sandrone template (Next.js): design tokens, shadcn/ui components
+(`radix-nova`), the data table and the layouts. It suits admin panels, POS/cashier apps and
+touch-screen kiosks.
 
-> **Status:** siap dipakai sebagai template (lima tahap selesai). Panduan deploy:
-> [DEPLOYMENT_CPANEL.md](DEPLOYMENT_CPANEL.md). Konteks proyek: [NICOLE.md](NICOLE.md).
+> **Status:** ready to use as a template (all five stages done). Deployment guide:
+> [DEPLOYMENT_CPANEL.md](DEPLOYMENT_CPANEL.md). Project context: [NICOLE.md](NICOLE.md).
+>
+> **Language:** the app's UI, validation messages and the two documents above are in
+> Indonesian; there is no i18n. Indonesian identifiers that appear below are translated where
+> they first come up.
 
-## Fitur
+## Features
 
-- **Login dengan username**, peran `admin`/`kasir`/`kiosk` (middleware `role:`), akun bisa
-  dinonaktifkan dan langsung keluar dari semua perangkat. Pesan validasi dalam Bahasa Indonesia.
-- **Modul Pengguna sebagai pola acuan:** FormRequest → Action (transaksi + log) → QueryService,
-  dipakai bersama oleh halaman daftar dan ekspor Excel/PDF.
-- **Log aktivitas:** siapa melakukan apa, kapan, dari IP mana, beserta perubahan datanya.
-- **Contoh kiosk pemesanan:** perangkat kiosk login sekali dengan akun peran `kiosk` (hanya bisa
-  membuka layar kiosk), pelanggan memesan tanpa login, kasir menerima pembayaran
-  lalu menandai pesanan selesai atau membatalkannya (stok kembali). Harga, pajak, dan stok dihitung
-  ulang di server dalam transaksi. Dilengkapi modul Produk (gambar, stok, ekspor) dan struk.
-- **Stok dengan riwayat:** setiap perubahan (stok awal, penjualan, batal, penyesuaian) tercatat
-  di `stock_movements`; pesanan yang tidak dibayar batal otomatis dan stoknya kembali.
-- **Tiga layout:** `AppLayout` (sidebar, header, palet perintah Ctrl+K, toast), `AuthLayout`,
-  dan `KioskLayout` (layar penuh, target sentuh besar, sesi dijaga tetap hidup).
-- **Data table server-side:** pencarian, filter, rentang tanggal, sorting, dan paginasi tersimpan
-  di URL (bisa di-bookmark).
-- **Polling sebagai pengganti WebSocket:** `usePolling` memuat ulang props tertentu dan berhenti
-  saat tab tidak aktif.
-- **Struk thermal 58/80 mm:** `ThermalReceiptLayout` mencetak struk saja, tanpa elemen dasbor.
-- **Pengaman untuk shared hosting:** pemulihan error 419 (sesi kedaluwarsa), `https` dipaksa di
-  belakang proxy, versi aset dari `manifest.json`, dan penyajian file upload tanpa `symlink()`.
-- **Unduhan aman:** `DownloadButton` untuk Excel/PDF yang membawa filter aktif.
+- **Username sign-in** with the roles `admin`, `kasir` (cashier) and `kiosk` (the `role:`
+  middleware). An account can be deactivated, which signs it out of every device at once.
+- **The Users module as the reference pattern:** FormRequest → Action (transaction + log) →
+  QueryService, shared by the list page and the Excel/PDF export.
+- **Activity log:** who did what, when, from which IP, and what data changed.
+- **Kiosk ordering example:** a kiosk device signs in once with a `kiosk` account (which can
+  open only the kiosk screen), customers order without signing in themselves, and a cashier
+  takes payment and then completes the order or cancels it (the stock comes back). Prices, tax
+  and stock are recalculated on the server inside a transaction. It comes with a Products module
+  (images, stock, export) and receipts.
+- **Stock with history:** every change (opening stock, sale, cancellation, adjustment) is
+  recorded in `stock_movements`; unpaid orders are cancelled automatically and their stock
+  returned.
+- **Three layouts:** `AppLayout` (sidebar, header, Ctrl+K command palette, toasts),
+  `AuthLayout`, and `KioskLayout` (fullscreen, large touch targets, session kept alive).
+- **Server-side data table:** search, filters, date range, sorting and pagination are kept in
+  the URL, so a view can be bookmarked.
+- **Polling instead of WebSocket:** `usePolling` reloads selected props and pauses while the
+  tab is hidden.
+- **58/80 mm thermal receipts:** `ThermalReceiptLayout` prints only the receipt, with none of
+  the dashboard around it.
+- **Shared-hosting safeguards:** recovery from 419 errors (expired session), `https` forced
+  behind a proxy, asset versioning from `manifest.json`, and uploads served without
+  `symlink()`.
+- **Reliable downloads:** `DownloadButton` for Excel/PDF, carrying the active filters.
 
 ## Stack
 
-| Lapisan | Versi |
+| Layer | Version |
 | --- | --- |
 | PHP | ^8.3 (Laravel 13) |
 | Backend | Laravel ^13, `inertiajs/inertia-laravel` ^3.8, `tightenco/ziggy` ^2.7 |
 | Frontend | React 19, TypeScript 6 (`strict`), Vite 8, Tailwind CSS 4, `@inertiajs/react` ^3.11 |
-| Database | MySQL / MariaDB. Session, cache, dan queue memakai driver `database` |
+| Database | MySQL / MariaDB. Sessions, cache and queue use the `database` driver |
 
-## Setup lokal
+## Local setup
 
-Butuh PHP 8.3+ (ekstensi `zip`, `gd`, `fileinfo`, `xml`, `mbstring`, `pdo_mysql`, `bcmath`),
-Composer, MySQL, dan Node.js 20.19+. Di Windows, Laragon sudah menyediakan semuanya.
+You need PHP 8.3+ (extensions `zip`, `gd`, `fileinfo`, `xml`, `mbstring`, `pdo_mysql`,
+`bcmath`), Composer, MySQL and Node.js 20.19+. On Windows, Laragon provides all of them.
 
 ```bash
 composer install
-cp .env.example .env          # isi DB_DATABASE, DB_USERNAME, DB_PASSWORD
+cp .env.example .env          # set DB_DATABASE, DB_USERNAME, DB_PASSWORD
 php artisan key:generate
 php artisan migrate --seed
 npm install
-composer dev                  # php artisan serve + vite, buka http://localhost:8000
+composer dev                  # php artisan serve + vite, open http://localhost:8000
 ```
 
-Akun contoh dari seeder (kata sandi `password`, segera ganti di server sungguhan):
+Sample accounts from the seeder (password `password`; change them right away on a real server):
 
-| Username | Nama | Peran |
+| Username | Name | Role |
 | --- | --- | --- |
 | `yuriku` | Hanashiro Yuriku | Admin |
-| `riku` | Riku | Kasir |
-| `kiosk` | Kiosk Seleniasync | Kiosk (satu akun per perangkat kiosk) |
+| `riku` | Riku | Kasir (cashier) |
+| `kiosk` | Kiosk Seleniasync | Kiosk (one account per kiosk device) |
 
-Di lokal seeder juga membuat 12 produk contoh toko Seleniasync. Coba alurnya: masuk sebagai
-`kiosk` dan pesan beberapa produk, lalu di browser lain (atau jendela privat) masuk sebagai `riku`
-dan selesaikan pesanan di menu **Pesanan**.
+Outside production the seeder also creates 12 sample products for the Seleniasync store. To try
+the flow, sign in as `kiosk` and order a few products, then in another browser (or a private
+window) sign in as `riku` and complete the order under the **Pesanan** (Orders) menu.
 
-## Perintah
+## Commands
 
-| Perintah | Fungsi |
+| Command | What it does |
 | --- | --- |
-| `composer dev` | Server PHP + Vite dev server |
-| `npm run build` | Build aset ke `public/build/` (folder yang diunggah ke cPanel) |
+| `composer dev` | PHP server + Vite dev server |
+| `npm run build` | Builds the assets into `public/build/` (the folder uploaded to cPanel) |
 | `npm run typecheck` | `tsc --noEmit` |
-| `php artisan test` | Feature test (SQLite in-memory) |
-| `composer types:routes` | Buat ulang tipe route Ziggy setelah menambah route |
-| `composer release` | ZIP siap unggah ke cPanel (kode + `vendor/` production + `public/build/`) |
+| `php artisan test` | Feature tests (in-memory SQLite) |
+| `composer types:routes` | Regenerates the Ziggy route types after adding routes |
+| `composer release` | A ZIP ready to upload to cPanel (code + production `vendor/` + `public/build/`) |
 
-## Deploy
+## Deployment
 
-Server produksi tidak butuh Node.js, Composer, atau SSH. `composer release` di laptop
-menghasilkan satu ZIP; unggah ke cPanel, ekstrak, isi `.env`, jalankan migrasi. Langkah lengkap,
-termasuk server lokal LAN tanpa SSL dan daftar masalah umum, ada di
-[DEPLOYMENT_CPANEL.md](DEPLOYMENT_CPANEL.md).
+The production server needs no Node.js, Composer or SSH. `composer release` on your machine
+produces one ZIP: upload it to cPanel, extract it, fill in `.env` and run the migrations. The
+full steps, including a local LAN server without SSL and a list of common problems, are in
+[DEPLOYMENT_CPANEL.md](DEPLOYMENT_CPANEL.md) (in Indonesian).
 
-## Struktur frontend (`resources/js`)
+## Frontend structure (`resources/js`)
 
 ```text
-app.tsx                 Entry: layout default per folder halaman, toast flash, penanganan 419
-pages/                  Halaman Inertia (auth/* → AuthLayout, kiosk/* → KioskLayout, lainnya → AppLayout)
+app.tsx                 Entry: default layout per page folder, flash toasts, 419 handling
+pages/                  Inertia pages (auth/* → AuthLayout, kiosk/* → KioskLayout, others → AppLayout)
 layouts/                AppLayout, AuthLayout, KioskLayout
-components/ui/          Primitif shadcn/ui (diedit langsung)
-components/data-table/  TanStack Table server-side + useTableQuery (state di URL)
-components/form/        Pembungkus field untuk useForm Inertia
+components/ui/          shadcn/ui primitives (edited in place)
+components/data-table/  Server-side TanStack Table + useTableQuery (state in the URL)
+components/form/        Field wrappers for Inertia's useForm
 components/             DownloadButton, DateRangeFilter, ThermalReceiptLayout
 hooks/                  usePolling, useKeepAlive, useTheme, …
 lib/                    utils, session-guard (flash + 419), csrf, url, visit
@@ -104,29 +113,39 @@ types/                  User, PageProps, PaginatedData<T>, FlashMessage, FilterP
 
 ## Database
 
-Skema ditulis sebagai **migrasi Laravel** di `database/migrations/` (code first): migrasi adalah
-satu-satunya sumber kebenaran, jadi perubahan tabel selalu lewat file migrasi baru, bukan diubah
-langsung di phpMyAdmin. Uang disimpan sebagai **integer rupiah** (tanpa desimal). Kolom status/jenis
-berupa string yang nilainya dijaga enum PHP di `app/Enums/`.
+The schema is written as **Laravel migrations** in `database/migrations/` (code first). The
+migrations are the single source of truth, so every table change goes through a new migration
+file, never a direct edit in phpMyAdmin. Money is stored as **integer rupiah** (no decimals).
+Status and type columns are strings whose values are guarded by PHP enums in `app/Enums/`.
+
+The stored values are Indonesian:
+
+| Column | Values |
+| --- | --- |
+| `users.role` | `admin`, `kasir` (cashier), `kiosk` |
+| `products.category` | `makanan` (food), `minuman` (drinks), `merchandise`, `jasa` (services) |
+| `orders.status` | `baru` (new), `selesai` (completed), `batal` (cancelled) |
+| `orders.payment_method` | `tunai` (cash), `qris` (QR payment), `kartu` (card) |
+| `stock_movements.type` | `awal` (opening stock), `penjualan` (sale), `batal` (cancellation), `penyesuaian` (adjustment) |
 
 ### ERD
 
 ```mermaid
 erDiagram
-    users ||--o{ orders : "memesan (placed_by, akun kiosk)"
-    users ||--o{ orders : "menangani (handled_by, kasir)"
-    users ||--o{ stock_movements : "mencatat"
-    users ||--o{ activity_logs : "melakukan"
-    users ||--o{ sessions : "login"
-    products ||--o{ order_items : "dipesan"
-    products ||--o{ stock_movements : "riwayat stok"
-    orders ||--|{ order_items : "berisi"
-    orders ||--o{ stock_movements : "penjualan / batal"
+    users ||--o{ orders : "places (placed_by, kiosk account)"
+    users ||--o{ orders : "handles (handled_by, cashier)"
+    users ||--o{ stock_movements : "records"
+    users ||--o{ activity_logs : "performs"
+    users ||--o{ sessions : "signs in"
+    products ||--o{ order_items : "ordered as"
+    products ||--o{ stock_movements : "stock history"
+    orders ||--|{ order_items : "contains"
+    orders ||--o{ stock_movements : "sale / cancellation"
 
     users {
         bigint id PK
         string name
-        string username UK "huruf kecil"
+        string username UK "lowercase"
         string password
         string role "admin | kasir | kiosk"
         boolean is_active
@@ -136,12 +155,12 @@ erDiagram
     }
     products {
         bigint id PK
-        string sku UK "mis. MKN-001"
+        string sku UK "e.g. MKN-001"
         string name
         string category "makanan | minuman | merchandise | jasa"
         int price "rupiah"
-        int stock "NULL = stok tidak dihitung"
-        boolean is_active "tampil di kiosk"
+        int stock "NULL = stock not tracked"
+        boolean is_active "shown on the kiosk"
         string image_path
         timestamps created_updated
     }
@@ -154,11 +173,11 @@ erDiagram
         int subtotal
         int tax
         int total
-        int paid_amount "tunai: uang diterima"
-        int change_amount "kembalian"
-        decimal tax_rate "salinan saat dipesan"
-        bigint placed_by FK "akun kiosk yang memesan"
-        bigint handled_by FK "kasir, NULL = batal otomatis"
+        int paid_amount "cash received"
+        int change_amount "change given"
+        decimal tax_rate "copied when ordered"
+        bigint placed_by FK "kiosk account that placed it"
+        bigint handled_by FK "cashier, NULL = auto-cancelled"
         timestamp handled_at
         timestamps created_updated
     }
@@ -166,8 +185,8 @@ erDiagram
         bigint id PK
         bigint order_id FK
         bigint product_id FK
-        string name "salinan saat dipesan"
-        int price "salinan saat dipesan"
+        string name "copied when ordered"
+        int price "copied when ordered"
         int quantity
         int line_total
     }
@@ -175,21 +194,21 @@ erDiagram
         bigint id PK
         bigint product_id FK
         string type "awal | penjualan | batal | penyesuaian"
-        int quantity "+ masuk, - keluar"
-        int stock_after "saldo setelah perubahan"
+        int quantity "+ in, - out"
+        int stock_after "balance after the change"
         bigint order_id FK "nullable"
-        bigint user_id FK "nullable, NULL = sistem (batal otomatis)"
+        bigint user_id FK "nullable, NULL = system (auto-cancel)"
         string note
         timestamp created_at
     }
     activity_logs {
         bigint id PK
         bigint user_id FK "nullable"
-        string action "mis. product.created"
-        string subject_type "model yang diubah"
+        string action "e.g. product.created"
+        string subject_type "model that changed"
         bigint subject_id
         string description
-        json properties "old/new (hanya yang berubah)"
+        json properties "old/new (changed fields only)"
         string ip_address
         timestamp created_at
     }
@@ -203,51 +222,52 @@ erDiagram
     }
 ```
 
-### Tabel
+### Tables
 
-| Tabel | Isi | Catatan penting |
+| Table | Holds | Key notes |
 | --- | --- | --- |
-| `users` | Akun staf (admin, kasir) dan perangkat kiosk | Tidak pernah dihapus, cukup `is_active = false` (riwayat menunjuk ke user) |
-| `products` | Katalog kiosk | `stock` = saldo saat ini; `NULL` untuk jasa/produk yang stoknya tidak dihitung |
-| `orders` | Pesanan dari kiosk | Status `baru` menahan stok sampai `selesai`/`batal`; tanpa kasir = batal otomatis |
-| `order_items` | Baris pesanan | Menyimpan **salinan** nama dan harga, jadi pesanan lama tidak berubah saat produk diedit |
-| `stock_movements` | Riwayat (ledger) stok | Hanya ditambah, tidak pernah diubah. `SUM(quantity)` per produk = `products.stock` |
-| `activity_logs` | Log aktivitas | Siapa, kapan, dari IP mana, dan perubahan datanya |
-| `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` | Tabel bawaan Laravel | Driver `database` (cPanel tanpa Redis) |
+| `users` | Staff accounts (admin, cashier) and kiosk devices | Never deleted, only `is_active = false` (history points to them) |
+| `products` | The kiosk catalog | `stock` = current balance; `NULL` for services or products whose stock is not tracked |
+| `orders` | Orders from the kiosk | A `baru` (new) order holds its stock until it is completed or cancelled; no cashier = cancelled automatically |
+| `order_items` | Order lines | Keep a **copy** of the name and price, so old orders don't change when a product is edited |
+| `stock_movements` | Stock history (ledger) | Append only, never updated. `SUM(quantity)` per product = `products.stock` |
+| `activity_logs` | Activity log | Who, when, from which IP, and what data changed |
+| `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` | Laravel's own tables | The `database` driver (no Redis on cPanel) |
 
-### Aturan stok
+### Stock rules
 
-`products.stock` adalah saldo yang diperbarui **dalam transaksi yang sama** dengan baris baru di
-`stock_movements`, lewat satu jalur saja: `StockService::move()` (baris produk dikunci
-`FOR UPDATE`). Tidak ada sinkronisasi berkala, jadi saldo tidak pernah tertinggal, dan halaman
-tidak pernah menjumlahkan seluruh riwayat (indeks `(product_id, id)` untuk riwayat terbaru).
-`php artisan stock:check` membandingkan saldo dengan total riwayat sebagai jaring pengaman.
+`products.stock` is a balance updated **in the same transaction** as each new row in
+`stock_movements`, through a single path: `StockService::move()`, with the product row locked
+`FOR UPDATE`. There is no periodic sync, so the balance is never behind, and no page ever sums
+the whole history (the `(product_id, id)` index serves the latest entries).
+`php artisan stock:check` compares each balance with its history total as a safety net.
 
-| Kejadian | `type` | `quantity` |
+| Event | `type` | `quantity` |
 | --- | --- | --- |
-| Produk dibuat / hitung stok dinyalakan | `awal` | + stok awal |
-| Checkout kiosk | `penjualan` | − jumlah dipesan |
-| Pesanan dibatalkan kasir atau kedaluwarsa | `batal` | + jumlah dikembalikan |
-| Barang masuk, rusak, selisih opname | `penyesuaian` | + atau −, keterangan wajib |
+| Product created / stock tracking switched on | `awal` | + opening stock |
+| Kiosk checkout | `penjualan` | − quantity ordered |
+| Order cancelled by a cashier or expired | `batal` | + quantity returned |
+| Goods received, damaged, stock-take difference | `penyesuaian` | + or −, note required |
 
-## Aturan penting
+## Rules worth knowing
 
-- **Unduhan file** (Excel, PDF, halaman print) selalu lewat `<DownloadButton>` atau
-  `downloadFile()`, yaitu tag `<a href>` biasa. Jangan pakai `<Link>` atau `router.get()` Inertia.
-- **Polling** menggantikan WebSocket: `usePolling({ only: ["prop"] })`. Di controller, kirim prop
-  yang dipolling sebagai closure (`'prop' => fn () => ...`).
-- **File upload** dibuat URL-nya dengan `App\Support\MediaUrl::for($path)`, bukan
-  `Storage::url()`, supaya tetap jalan di hosting yang memblokir `symlink()` (`MEDIA_SERVE_MODE`).
-- **Flash:** `return back()->with('success', '...')` tampil sebagai toast.
-- **Konfigurasi** dibaca lewat `config()` (lihat `config/starter.php`), bukan `env()` di luar
-  folder config, agar tetap jalan setelah `php artisan config:cache`.
+- **File downloads** (Excel, PDF, print pages) always go through `<DownloadButton>` or
+  `downloadFile()`, which render a plain `<a href>`. Never use Inertia's `<Link>` or
+  `router.get()` for them.
+- **Polling** replaces WebSocket: `usePolling({ only: ["prop"] })`. In the controller, send the
+  polled prop as a closure (`'prop' => fn () => ...`).
+- **Uploaded files** get their URL from `App\Support\MediaUrl::for($path)`, not
+  `Storage::url()`, so they still work on hosts that block `symlink()` (`MEDIA_SERVE_MODE`).
+- **Flash:** `return back()->with('success', '...')` shows as a toast.
+- **Configuration** is read through `config()` (see `config/starter.php`), never `env()` outside
+  the config folder, so it keeps working after `php artisan config:cache`.
 
-## Untuk agen AI
+## For AI agents
 
-Konteks proyek, keputusan, status, dan konvensi ada di [NICOLE.md](NICOLE.md).
-`CLAUDE.md` dan `AGENTS.md` hanya mengarah ke file tersebut.
+Project context, decisions, status and conventions are in [NICOLE.md](NICOLE.md) (in
+Indonesian). `CLAUDE.md` and `AGENTS.md` only point to that file.
 
-## Lisensi
+## License
 
 [MIT](LICENSE).
 
