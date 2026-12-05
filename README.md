@@ -12,12 +12,13 @@ data table, dan layout. Cocok untuk aplikasi admin, POS/kasir, dan kiosk layar s
 
 ## Fitur
 
-- **Login dengan username**, peran `admin`/`kasir` (middleware `role:`), akun bisa
+- **Login dengan username**, peran `admin`/`kasir`/`kiosk` (middleware `role:`), akun bisa
   dinonaktifkan dan langsung keluar dari semua perangkat. Pesan validasi dalam Bahasa Indonesia.
 - **Modul Pengguna sebagai pola acuan:** FormRequest → Action (transaksi + log) → QueryService,
   dipakai bersama oleh halaman daftar dan ekspor Excel/PDF.
 - **Log aktivitas:** siapa melakukan apa, kapan, dari IP mana, beserta perubahan datanya.
-- **Contoh kiosk pemesanan:** pelanggan memesan di kiosk tanpa login, kasir menerima pembayaran
+- **Contoh kiosk pemesanan:** perangkat kiosk login sekali dengan akun peran `kiosk` (hanya bisa
+  membuka layar kiosk), pelanggan memesan tanpa login, kasir menerima pembayaran
   lalu menandai pesanan selesai atau membatalkannya (stok kembali). Harga, pajak, dan stok dihitung
   ulang di server dalam transaksi. Dilengkapi modul Produk (gambar, stok, ekspor) dan struk.
 - **Stok dengan riwayat:** setiap perubahan (stok awal, penjualan, batal, penyesuaian) tercatat
@@ -62,9 +63,11 @@ Akun contoh dari seeder (kata sandi `password`, segera ganti di server sungguhan
 | --- | --- | --- |
 | `yuriku` | Hanashiro Yuriku | Admin |
 | `riku` | Riku | Kasir |
+| `kiosk` | Kiosk Seleniasync | Kiosk (satu akun per perangkat kiosk) |
 
-Di lokal seeder juga membuat 12 produk contoh toko Seleniasync. Coba alurnya: buka `/kiosk`,
-pesan beberapa produk, lalu masuk sebagai `riku` dan selesaikan pesanan di menu **Pesanan**.
+Di lokal seeder juga membuat 12 produk contoh toko Seleniasync. Coba alurnya: masuk sebagai
+`kiosk` dan pesan beberapa produk, lalu di browser lain (atau jendela privat) masuk sebagai `riku`
+dan selesaikan pesanan di menu **Pesanan**.
 
 ## Perintah
 
@@ -110,7 +113,8 @@ berupa string yang nilainya dijaga enum PHP di `app/Enums/`.
 
 ```mermaid
 erDiagram
-    users ||--o{ orders : "menangani (handled_by)"
+    users ||--o{ orders : "memesan (placed_by, akun kiosk)"
+    users ||--o{ orders : "menangani (handled_by, kasir)"
     users ||--o{ stock_movements : "mencatat"
     users ||--o{ activity_logs : "melakukan"
     users ||--o{ sessions : "login"
@@ -124,7 +128,7 @@ erDiagram
         string name
         string username UK "huruf kecil"
         string password
-        string role "admin | kasir"
+        string role "admin | kasir | kiosk"
         boolean is_active
         timestamp last_login_at
         string remember_token
@@ -153,6 +157,7 @@ erDiagram
         int paid_amount "tunai: uang diterima"
         int change_amount "kembalian"
         decimal tax_rate "salinan saat dipesan"
+        bigint placed_by FK "akun kiosk yang memesan"
         bigint handled_by FK "kasir, NULL = batal otomatis"
         timestamp handled_at
         timestamps created_updated
@@ -173,7 +178,7 @@ erDiagram
         int quantity "+ masuk, - keluar"
         int stock_after "saldo setelah perubahan"
         bigint order_id FK "nullable"
-        bigint user_id FK "nullable, NULL = kiosk/sistem"
+        bigint user_id FK "nullable, NULL = sistem (batal otomatis)"
         string note
         timestamp created_at
     }
@@ -202,7 +207,7 @@ erDiagram
 
 | Tabel | Isi | Catatan penting |
 | --- | --- | --- |
-| `users` | Akun staf (admin, kasir) | Tidak pernah dihapus, cukup `is_active = false` (riwayat menunjuk ke user) |
+| `users` | Akun staf (admin, kasir) dan perangkat kiosk | Tidak pernah dihapus, cukup `is_active = false` (riwayat menunjuk ke user) |
 | `products` | Katalog kiosk | `stock` = saldo saat ini; `NULL` untuk jasa/produk yang stoknya tidak dihitung |
 | `orders` | Pesanan dari kiosk | Status `baru` menahan stok sampai `selesai`/`batal`; tanpa kasir = batal otomatis |
 | `order_items` | Baris pesanan | Menyimpan **salinan** nama dan harga, jadi pesanan lama tidak berubah saat produk diedit |

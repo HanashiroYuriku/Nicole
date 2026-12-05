@@ -45,7 +45,9 @@ export function OrderDetailDialog({ order, onClose, actions }: OrderDetailDialog
               </Badge>
             </DialogTitle>
             <DialogDescription>
-              {formatDateTime(order.created_at)} · Bayar {PAYMENT_LABELS[order.payment_method]}
+              {formatDateTime(order.created_at)}
+              {order.placer ? ` · ${order.placer}` : null} · Bayar{" "}
+              {PAYMENT_LABELS[order.payment_method]}
               {order.handler && order.handled_at
                 ? ` · ${ORDER_STATUS_LABELS[order.status]} oleh ${order.handler}, ${formatDateTime(order.handled_at)}`
                 : null}

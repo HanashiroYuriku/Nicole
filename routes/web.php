@@ -10,27 +10,13 @@ use App\Http\Controllers\KioskController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\UserController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-
-Route::redirect('/', '/dashboard');
 
 // Refreshes the session and the CSRF token of idle screens (KioskLayout).
 Route::get('/keep-alive', KeepAliveController::class)
     ->middleware('throttle:30,1')
     ->name('keep-alive');
-
-// Public kiosk screens: customers use them without signing in. `kiosk` limits them to
-// KIOSK_ALLOWED_IPS when set.
-Route::prefix('kiosk')->name('kiosk.')->middleware('kiosk')->group(function () {
-    Route::get('/', [KioskController::class, 'index'])->name('index');
-    Route::post('/orders', [KioskController::class, 'store'])
-        ->middleware('throttle:20,1')
-        ->name('orders.store');
-    // Signed: only the link handed out after checkout opens it.
-    Route::get('/orders/{order}/receipt', [KioskController::class, 'receipt'])
-        ->middleware('signed')
-        ->name('receipt');
-});
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
@@ -39,8 +25,25 @@ Route::middleware('guest')->group(function () {
 
 // Every signed-in page: `active` signs out accounts deactivated mid-session.
 Route::middleware(['auth', 'active'])->group(function () {
+    Route::get('/', fn (Request $request) => redirect()->route($request->user()->role->homeRoute()));
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
+    // Kiosk screens: every role. A `kiosk` account (one per device) sees nothing else.
+    Route::prefix('kiosk')->name('kiosk.')->group(function () {
+        Route::get('/', [KioskController::class, 'index'])->name('index');
+        Route::post('/orders', [KioskController::class, 'store'])
+            ->middleware('throttle:20,1')
+            ->name('orders.store');
+        // Signed: only the link handed out after checkout opens it, so a kiosk
+        // can't page through other orders by changing the id.
+        Route::get('/orders/{order}/receipt', [KioskController::class, 'receipt'])
+            ->middleware('signed')
+            ->name('receipt');
+    });
+});
+
+// Staff pages: not for kiosk accounts.
+Route::middleware(['auth', 'active', 'role:admin,kasir'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

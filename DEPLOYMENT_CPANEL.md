@@ -104,7 +104,6 @@ STORE_ADDRESS="Jl. Contoh No. 1, Kota"
 STORE_PHONE=0812-0000-0000
 ORDER_TAX_RATE=0               # 0.11 untuk PPN 11%; 0 = tanpa baris pajak
 ORDER_EXPIRE_MINUTES=30        # pesanan tak dibayar dibatalkan (butuh cron scheduler)
-KIOSK_ALLOWED_IPS=             # mis. 192.168.1.0/24; kosong = semua boleh
 ```
 
 `APP_KEY` dibuat di laptop dengan perintah berikut, lalu salin hasilnya (`base64:...`):
@@ -151,7 +150,7 @@ katalog diisi lewat menu **Produk**.
 
 1. Buka `https://seleniasync.com` dan masuk dengan `yuriku` / `password`.
 2. Langsung ganti kata sandi di **Profil & kata sandi** (klik nama di kiri bawah).
-3. Ganti kata sandi `riku` lewat menu **Pengguna**, atau nonaktifkan akun itu kalau tidak dipakai.
+3. Ganti kata sandi `riku` dan `kiosk` lewat menu **Pengguna**, atau nonaktifkan yang tidak dipakai.
 4. Cek kartu **Pemeriksaan deploy** di Dasbor: semua harus hijau.
 
 ## 8. HTTPS
@@ -227,10 +226,14 @@ tidak mengizinkan proses yang berjalan terus.
 
 ## Kiosk dan stok
 
-- **Batasi kiosk ke jaringan toko.** `/kiosk` bisa dipakai tanpa login. Kalau situs bisa diakses
-  dari internet, isi `KIOSK_ALLOWED_IPS` dengan IP publik toko atau rentang LAN (mis.
-  `192.168.1.0/24`) supaya orang luar tidak bisa membuat pesanan. Staf yang login tetap bisa
-  membuka kiosk dari mana saja.
+- **Pasang perangkat kiosk.** Kiosk hanya terbuka untuk akun yang login, jadi orang di internet
+  tidak bisa membuat pesanan palsu. Buat satu akun peran **Kiosk** per perangkat di menu
+  **Pengguna** (mis. `kiosk-1`, `kiosk-2`; seeder sudah membuat `kiosk`). Di perangkat itu buka
+  situs, login dengan akun tersebut dan **centang "Ingat saya"**: layar kiosk tetap terbuka
+  walau browser atau perangkat dinyalakan ulang. Akun kiosk tidak bisa membuka halaman lain dan
+  tidak punya tombol keluar (supaya pelanggan tidak bisa menekannya).
+- **Mengeluarkan perangkat kiosk** (pindah perangkat, perangkat hilang): di **Pengguna**, reset
+  kata sandi atau nonaktifkan akun kiosk tersebut. Perangkat langsung keluar ke halaman login.
 - **Cek konsistensi stok** (opsional, mis. lewat Terminal sebulan sekali):
   `php artisan stock:check`. Perintah ini mencocokkan stok tiap produk dengan riwayat mutasinya.
   Kalau ada yang tidak cocok (mis. stok pernah diubah langsung lewat phpMyAdmin), koreksi lewat

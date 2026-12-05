@@ -4,7 +4,7 @@
  */
 
 /** Mirrors App\Enums\UserRole. */
-export type UserRole = "admin" | "kasir";
+export type UserRole = "admin" | "kasir" | "kiosk";
 
 export interface User {
   id: number;
@@ -158,6 +158,8 @@ export interface OrderRow {
   paid_amount: number | null;
   change_amount: number | null;
   /** Name of the cashier who completed or cancelled it. */
+  /** Kiosk account the order came from. */
+  placer: string | null;
   handler: string | null;
   handled_at: string | null;
   created_at: string;

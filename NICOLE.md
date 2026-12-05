@@ -23,7 +23,7 @@ Template ini nanti dipakai untuk membangun aplikasi kiosk koperasi.
   **bahasa Inggris** (`fix(kiosk): hide exit button ...`). **Jangan pernah menambah `Co-Authored-By`** atau atribusi AI.
 - **Nama contoh:** orang hanya *Hanashiro Yuriku*, *Yuriku*, atau *Riku*. Organisasi, perusahaan,
   atau toko: *Seleniasync*. Contoh seeder: admin `Hanashiro Yuriku` / `yuriku`, kasir `Riku` / `riku`.
-- Login memakai **username** (bukan email). Role: `admin`, `kasir`.
+- Login memakai **username** (bukan email). Role: `admin`, `kasir`, `kiosk` (akun perangkat kiosk).
 
 ## Status
 
@@ -33,9 +33,9 @@ Template ini nanti dipakai untuk membangun aplikasi kiosk koperasi.
 | 2 | Core setup, adaptasi UI, 3 layout, hooks, pengaman 419/HTTPS/versi aset | **Selesai**, diverifikasi (tsc, build, 13 feature test, render di browser) |
 | 3 | Auth username + `is_active`, RBAC, CRUD User (blueprint), Activity Log, ekspor Excel/PDF | **Selesai**, diverifikasi (tsc, build, 36 feature test, alur login → CRUD → ekspor di browser) |
 | 4 | Verifikasi akhir + `DEPLOYMENT_CPANEL.md` + `composer release` | **Selesai**, diverifikasi (ZIP rilis diekstrak ke susunan `nicole/` + `public_html/`, production + `optimize`, login → daftar → ekspor di browser) |
-| 5 | Contoh Produk + kiosk pemesanan + antrean Pesanan kasir + struk + KPI dasbor | **Selesai**, menunggu review (tsc, build, 62 feature test, alur kiosk → struk → kasir selesai, stok habis, upload gambar di browser). Lanjutan: ledger stok, batal otomatis, batas IP kiosk, reset kiosk idle, kembalian tunai, bunyi pesanan baru, resize gambar, DRY enum/ekspor |
+| 5 | Contoh Produk + kiosk pemesanan + antrean Pesanan kasir + struk + KPI dasbor | **Selesai**, menunggu review (tsc, build, 62 feature test, alur kiosk → struk → kasir selesai, stok habis, upload gambar di browser). Lanjutan: ledger stok, batal otomatis, akun kiosk (wajib login), reset kiosk idle, kembalian tunai, bunyi pesanan baru, resize gambar, DRY enum/ekspor |
 
-Akun seeder (`php artisan migrate --seed`): admin `yuriku` dan kasir `riku`, kata sandi `password`.
+Akun seeder (`php artisan migrate --seed`): admin `yuriku`, kasir `riku`, kiosk `kiosk`, kata sandi `password`.
 Di luar production seeder juga membuat 12 produk contoh (`ProductSeeder`, `firstOrCreate` per SKU).
 
 ## Langkah berikutnya
@@ -113,8 +113,8 @@ resources/js/components/data-table/use-table-query.ts  state list di URL, router
 resources/js/hooks/use-polling.ts              router.reload({only}), jeda saat tab hidden
 resources/js/config/navigation.ts              menu (routeName + roles)
 resources/js/types/index.d.ts, global.d.ts     User, UserRow, ActivityLogRow, PageProps, PaginatedData<T>, FilterParams
-app/Enums/UserRole.php                         admin|kasir, label(), values(); FE: lib/roles.ts
-app/Http/Middleware/EnsureUserHasRole.php      alias `role:admin,kasir`
+app/Enums/UserRole.php                         admin|kasir|kiosk, label(), homeRoute() (kiosk→kiosk.index, lain→dashboard); FE: lib/roles.ts
+app/Http/Middleware/EnsureUserHasRole.php      alias `role:admin,kasir`; akun kiosk yang GET halaman staf diarahkan balik ke /kiosk
 app/Http/Middleware/EnsureUserIsActive.php     alias `active`: logout akun nonaktif di request berikutnya
 app/Http/Requests/Auth/LoginRequest.php        username (lowercase), rate limit 5x/menit per username+IP, cek is_active
 app/Http/Controllers/Auth/*                    LoginController (login/logout), ProfileController (nama + kata sandi)
@@ -124,7 +124,7 @@ app/Services/ActivityLogService.php            log(action, subject, old, new, de
 app/Services/UserQueryService.php              query list user (dipakai halaman + ekspor)
 app/Actions/Users/*                            Create/Update/ResetUserPassword/ToggleUserActive (transaction + log)
 app/Exports/TableExport.php                    dasar ekspor xlsx+pdf (view exports/table.blade.php), PDF maks 1000 baris
-routes/web.php                                 publik: kiosk (+ POST orders throttle, struk signed), keep-alive; guest: login; auth+active: dasbor, profil, orders; role:admin: products, users, activity-logs
+routes/web.php                                 publik: keep-alive; guest: login; auth+active: `/`→home per peran, logout, kiosk (+ POST orders throttle, struk signed); + role:admin,kasir: dasbor, profil, orders; + role:admin: products, users, activity-logs
 lang/id/*.php                                  validation, auth, pagination (Bahasa Indonesia)
 app/Enums/Concerns/HasLabels.php               values()/labels() untuk semua enum (cukup tulis label())
 app/Enums/{ProductCategory,OrderStatus,PaymentMethod,StockMovementType}.php  FE: lib/orders.ts (label, opsi, computeTotals)
@@ -136,17 +136,16 @@ app/Support/ImageResizer.php                   gambar upload diperkecil maks 800
 app/Actions/Orders/PlaceOrder.php              checkout kiosk: lockForUpdate produk, cek aktif+stok, harga dari DB, pajak, nomor Ymd-NNNN
 app/Actions/Orders/{Complete,Cancel}Order.php  EnsureOrderOpen::lock (cegah dobel klik); selesai tunai = paid_amount/change_amount; batal = stok kembali; tanpa kasir = batal otomatis
 app/Console/Commands/{ExpireOrders,CheckStock}.php  orders:expire (dijadwalkan tiap menit di routes/console.php), stock:check (saldo vs SUM ledger)
-app/Http/Middleware/EnsureKioskAllowed.php     alias `kiosk`: KIOSK_ALLOWED_IPS (IP/CIDR), staf login selalu lolos
 app/Services/{Product,Order}QueryService.php   list + ekspor; ProductQueryService::catalog() untuk kiosk; OrderQueryService::today() untuk dasbor
 app/Http/Controllers/KioskController.php       index (products dipolling 15 dtk), store → Inertia::flash('order') → dialog, receipt (signed URL 30 menit)
 app/Http/Controllers/{Product,Order}Controller.php  products: admin; orders: semua peran (antrean kasir, polling 5 dtk)
-config/starter.php                             + store (nama/alamat/telp struk), order_tax_rate, order_expire_minutes (30), kiosk_allowed_ips
+config/starter.php                             + store (nama/alamat/telp struk), order_tax_rate, order_expire_minutes (30)
 resources/js/components/kiosk/*                cart-store (sessionStorage + useSyncExternalStore, sync dengan katalog), product-tile, cart-panel, order-placed-dialog; kiosk reset sendiri setelah 90 dtk idle (hooks/use-idle.ts)
 resources/js/components/orders/*               order-detail-dialog, complete-order-dialog (uang diterima + kembalian); halaman Pesanan berbunyi (lib/sound.ts) saat latestOrderId naik
 resources/js/components/products/*             product-form, adjust-stock-dialog; pages/products/edit.tsx menampilkan riwayat stok
 resources/js/components/export-buttons.tsx     tombol Excel + PDF untuk toolbar list
 resources/js/pages/kiosk/receipt.tsx           struk pesanan (dipakai kiosk dan halaman Pesanan); lebar kertas diingat per perangkat
-tests/Feature/*Test.php                        CoreSafeguards (14), Auth (10), UserManagement (12), ProductManagement (11), KioskOrder (7), OrderManagement (8)
+tests/Feature/*Test.php                        CoreSafeguards (14), Auth (11), UserManagement (12), ProductManagement (11), KioskOrder (6), OrderManagement (8)
 ```
 
 ## Konvensi
@@ -173,7 +172,10 @@ tests/Feature/*Test.php                        CoreSafeguards (14), Auth (10), U
 - `useTableQuery`: satu perubahan = satu `router.get` (beberapa visit berurutan saling membatalkan).
 - `DownloadButton`: `href` jangan dihapus saat diklik (bisa membatalkan unduhan).
 - Halaman `error` tanpa layout/shared props (404 route tidak melewati middleware Inertia).
-- Kiosk tanpa login (pelanggan) menyembunyikan tombol keluar ke dasbor.
+- Kiosk wajib login. Akun `kiosk` (satu per perangkat, login dengan "Ingat saya") hanya melihat
+  kiosk dan tidak punya tombol keluar; admin mengeluarkannya lewat reset kata sandi/nonaktifkan.
+  `orders.placed_by` mencatat perangkat asal pesanan. Kasir di kiosk mendapat tombol keluar,
+  admin mendapat tombol kembali ke dasbor.
 - User tidak pernah dihapus (riwayat log menunjuk ke mereka): cukup dinonaktifkan. Admin tidak
   bisa menurunkan peran atau menonaktifkan diri sendiri, jadi selalu ada minimal satu admin aktif.
 - `last_login_at` dan `remember_token` di-update lewat `->toBase()->update()` supaya `updated_at`

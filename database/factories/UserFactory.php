@@ -34,6 +34,11 @@ class UserFactory extends Factory
         return $this->state(['role' => UserRole::Admin]);
     }
 
+    public function kiosk(): static
+    {
+        return $this->state(['role' => UserRole::Kiosk]);
+    }
+
     public function inactive(): static
     {
         return $this->state(['is_active' => false]);

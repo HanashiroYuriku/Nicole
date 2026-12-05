@@ -17,13 +17,24 @@ class KioskOrderTest extends TestCase
 {
     use RefreshDatabase;
 
+    private User $kiosk;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Every request below comes from a signed-in kiosk device.
+        $this->kiosk = User::factory()->kiosk()->create(['name' => 'Kiosk Seleniasync']);
+        $this->actingAs($this->kiosk);
+    }
+
     protected function tearDown(): void
     {
         Carbon::setTestNow();
         parent::tearDown();
     }
 
-    public function test_the_kiosk_lists_active_products_without_signing_in(): void
+    public function test_the_kiosk_lists_active_products(): void
     {
         Product::factory()->create(['name' => 'Kopi']);
         Product::factory()->inactive()->create(['name' => 'Lama']);
@@ -64,6 +75,8 @@ class KioskOrderTest extends TestCase
         $this->assertSame(37185, $order->total);
         $this->assertSame(5, $order->item_count);
         $this->assertSame(['Kopi', 'Fotokopi'], $order->items->pluck('name')->all());
+        $this->assertSame($this->kiosk->id, $order->placed_by);
+        $this->assertSame($this->kiosk->id, $kopi->stockMovements()->latest('id')->value('user_id'));
 
         $this->assertSame(8, $kopi->fresh()->stock);
         $this->assertNull($fotokopi->fresh()->stock);
@@ -137,21 +150,6 @@ class KioskOrderTest extends TestCase
         ])->assertSessionHasErrors(['lines.0.quantity', 'lines.1.product_id', 'payment_method']);
     }
 
-    public function test_the_kiosk_can_be_limited_to_the_store_network(): void
-    {
-        config(['starter.kiosk_allowed_ips' => '192.168.1.0/24, 10.0.0.5']);
-
-        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->get('/kiosk')->assertForbidden();
-        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->post('/kiosk/orders', [])->assertForbidden();
-        $this->withServerVariables(['REMOTE_ADDR' => '192.168.1.40'])->get('/kiosk')->assertOk();
-
-        // Staff can always open it, from anywhere.
-        $this->actingAs(User::factory()->create())
-            ->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])
-            ->get('/kiosk')
-            ->assertOk();
-    }
-
     public function test_the_receipt_link_must_be_signed(): void
     {
         $product = Product::factory()->create();
@@ -168,6 +166,7 @@ class KioskOrderTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('kiosk/receipt')
                 ->where('order.number', $order->number)
+                ->where('order.placer', 'Kiosk Seleniasync')
                 ->has('order.items', 1));
     }
 }

@@ -14,8 +14,9 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The self-order screen. Public: customers order without signing in, then pay at
- * the cashier, who completes the order on the Pesanan page.
+ * The self-order screen. The device signs in once with a `kiosk` account (staff may
+ * open it too); customers then order without signing in themselves and pay at the
+ * cashier, who completes the order on the Pesanan page.
  */
 class KioskController extends Controller
 {
@@ -38,6 +39,7 @@ class KioskController extends Controller
         $order = $action->handle(
             $request->validated('lines'),
             PaymentMethod::from($request->validated('payment_method')),
+            $request->user(),
         );
 
         // Inertia flash: shown once by the kiosk's confirmation dialog, never kept in history.
@@ -64,7 +66,7 @@ class KioskController extends Controller
 
     public static function renderReceipt(Order $order, string $backUrl): Response
     {
-        $order->load(['items', 'handler:id,name']);
+        $order->load(['items', 'placer:id,name', 'handler:id,name']);
 
         return Inertia::render('kiosk/receipt', [
             'order' => OrderQueryService::row($order),

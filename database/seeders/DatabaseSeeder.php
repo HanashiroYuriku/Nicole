@@ -24,6 +24,12 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Riku', 'role' => UserRole::Kasir, 'password' => 'password', 'is_active' => true],
         );
 
+        // One account per kiosk device: sign in once on the device, tick "Ingat saya".
+        User::updateOrCreate(
+            ['username' => 'kiosk'],
+            ['name' => 'Kiosk Seleniasync', 'role' => UserRole::Kiosk, 'password' => 'password', 'is_active' => true],
+        );
+
         // Sample catalog for trying the kiosk; a real store enters its own products.
         if (! app()->isProduction()) {
             $this->call(ProductSeeder::class);

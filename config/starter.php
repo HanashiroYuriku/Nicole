@@ -65,11 +65,4 @@ return [
     */
     'order_expire_minutes' => (int) env('ORDER_EXPIRE_MINUTES', 30),
 
-    /*
-    | Who may use the public kiosk without signing in: comma-separated IPs or CIDR
-    | ranges, e.g. "192.168.1.0/24" for the store's LAN. Empty allows everyone.
-    | Signed-in staff can always open it. Needs correct client IPs (TRUSTED_PROXIES).
-    */
-    'kiosk_allowed_ips' => env('KIOSK_ALLOWED_IPS', ''),
-
 ];

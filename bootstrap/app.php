@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Middleware\EnsureKioskAllowed;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -35,11 +34,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
             'active' => EnsureUserIsActive::class,
-            'kiosk' => EnsureKioskAllowed::class,
         ]);
 
-        // Signed-in users opening /login go to the dashboard.
-        $middleware->redirectUsersTo(fn () => route('dashboard'));
+        // Signed-in users opening /login go to their home: the kiosk or the dashboard.
+        $middleware->redirectUsersTo(
+            fn (Request $request) => route($request->user()?->role->homeRoute() ?? 'dashboard'),
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->respond(function (Response $response, Throwable $e, Request $request) {

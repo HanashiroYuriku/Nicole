@@ -30,7 +30,10 @@ class LoginController extends Controller
         User::whereKey($user->getKey())->toBase()->update(['last_login_at' => now()]);
         ActivityLogService::log('auth.login', $user, description: "{$user->username} masuk");
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        // A kiosk device always opens the kiosk, wherever it was sent from.
+        $home = route($user->role->homeRoute(), absolute: false);
+
+        return $user->isKiosk() ? redirect($home) : redirect()->intended($home);
     }
 
     public function destroy(Request $request): RedirectResponse

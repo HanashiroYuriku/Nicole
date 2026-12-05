@@ -7,6 +7,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\StockMovementType;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\User;
 use App\Services\StockService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -23,14 +24,14 @@ class PlaceOrder
     /**
      * @param  list<array{product_id: int, quantity: int}>  $lines  product ids are distinct (PlaceOrderRequest)
      */
-    public function handle(array $lines, PaymentMethod $paymentMethod): Order
+    public function handle(array $lines, PaymentMethod $paymentMethod, ?User $placedBy = null): Order
     {
         $quantities = collect($lines)->mapWithKeys(
             fn (array $line) => [(int) $line['product_id'] => (int) $line['quantity']],
         );
 
         // Retried on deadlock: concurrent checkouts lock the same rows.
-        return DB::transaction(function () use ($quantities, $paymentMethod) {
+        return DB::transaction(function () use ($quantities, $paymentMethod, $placedBy) {
             /** @var Collection<int, Product> $products */
             $products = Product::query()
                 ->whereKey($quantities->keys())
@@ -66,6 +67,7 @@ class PlaceOrder
                 'tax' => $tax,
                 'total' => $subtotal + $tax,
                 'tax_rate' => $rate,
+                'placed_by' => $placedBy?->id,
             ]);
             $order->items()->createMany($items->all());
 

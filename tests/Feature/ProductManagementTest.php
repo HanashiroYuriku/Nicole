@@ -140,7 +140,8 @@ class ProductManagementTest extends TestCase
         $product = Product::factory()->create(['sku' => 'MKN-001', 'stock' => 10]);
 
         // A sale happens while the admin has the form open with "10" in it.
-        $this->post('/kiosk/orders', ['lines' => [['product_id' => $product->id, 'quantity' => 3]], 'payment_method' => 'tunai']);
+        $this->actingAs(User::factory()->kiosk()->create())
+            ->post('/kiosk/orders', ['lines' => [['product_id' => $product->id, 'quantity' => 3]], 'payment_method' => 'tunai']);
 
         $this->actingAs($this->admin)->put("/products/{$product->id}", [
             'sku' => 'MKN-001', 'name' => 'Nasi Goreng', 'category' => 'makanan', 'price' => 20000,
@@ -203,7 +204,9 @@ class ProductManagementTest extends TestCase
             ->assertRedirect();
 
         $this->assertFalse($product->fresh()->is_active);
-        $this->get('/kiosk')->assertInertia(fn (Assert $page) => $page->has('products', 0));
+        $this->actingAs(User::factory()->kiosk()->create())
+            ->get('/kiosk')
+            ->assertInertia(fn (Assert $page) => $page->has('products', 0));
     }
 
     public function test_the_export_downloads_an_excel_file(): void

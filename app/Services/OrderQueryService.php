@@ -32,7 +32,7 @@ class OrderQueryService
     /** @return Builder<Order> */
     public function query(ListQuery $list): Builder
     {
-        $query = Order::query()->with('handler:id,name');
+        $query = Order::query()->with(['placer:id,name', 'handler:id,name']);
 
         $list->applySearch($query, ['number']);
         $list->applyDateRange($query, 'created_at');
@@ -78,6 +78,7 @@ class OrderQueryService
             'total' => $order->total,
             'paid_amount' => $order->paid_amount,
             'change_amount' => $order->change_amount,
+            'placer' => $order->placer?->name,
             'handler' => $order->handler?->name,
             'handled_at' => $order->handled_at?->toIso8601String(),
             'created_at' => $order->created_at->toIso8601String(),

@@ -109,7 +109,9 @@ export function KioskHeader({ exitHref }: KioskHeaderProps) {
             {isFullscreen ? <MinimizeIcon /> : <MaximizeIcon />}
           </Button>
         ) : null}
-        {user && !exitHref ? (
+        {/* A kiosk device has no sign-out a customer could press: an admin signs it out by
+            deactivating the account or resetting its password (Pengguna). */}
+        {user && !exitHref && user.role !== "kiosk" ? (
           <Button type="button" variant="outline" size="lg" className="touch-target" onClick={logout}>
             <LogOutIcon aria-hidden />
             <span className="hidden sm:inline">Keluar</span>

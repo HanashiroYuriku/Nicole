@@ -2,6 +2,9 @@
 declare module 'ziggy-js' {
   interface RouteList {
     "keep-alive": [],
+    "login": [],
+    "login.store": [],
+    "logout": [],
     "kiosk.index": [],
     "kiosk.orders.store": [],
     "kiosk.receipt": [
@@ -11,9 +14,6 @@ declare module 'ziggy-js' {
             "binding": "id"
         }
     ],
-    "login": [],
-    "login.store": [],
-    "logout": [],
     "dashboard": [],
     "profile.edit": [],
     "profile.update": [],

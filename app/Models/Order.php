@@ -45,6 +45,7 @@ class Order extends Model
         'paid_amount',
         'change_amount',
         'tax_rate',
+        'placed_by',
         'handled_by',
         'handled_at',
     ];
@@ -69,6 +70,16 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /**
+     * The kiosk account the order came from.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function placer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'placed_by');
     }
 
     /** @return BelongsTo<User, $this> */

@@ -18,9 +18,32 @@ class AuthTest extends TestCase
         $this->get('/login')->assertOk()->assertInertia(fn (Assert $page) => $page->component('auth/login'));
     }
 
-    public function test_the_kiosk_stays_public(): void
+    public function test_the_kiosk_needs_a_signed_in_account(): void
     {
-        $this->get('/kiosk')->assertOk();
+        $this->get('/kiosk')->assertRedirect('/login');
+        $this->post('/kiosk/orders', [])->assertRedirect('/login');
+        $this->get('/')->assertRedirect('/login');
+    }
+
+    public function test_a_kiosk_account_only_sees_the_kiosk(): void
+    {
+        $kiosk = User::factory()->kiosk()->create(['username' => 'kiosk']);
+
+        // Lands on the kiosk even when the login was triggered by a staff page.
+        $this->get('/orders');
+        $this->post('/login', ['username' => 'kiosk', 'password' => 'password'])
+            ->assertRedirect('/kiosk');
+
+        $this->actingAs($kiosk)->get('/')->assertRedirect('/kiosk');
+        $this->actingAs($kiosk)->get('/login')->assertRedirect('/kiosk');
+        $this->actingAs($kiosk)->get('/kiosk')->assertOk();
+
+        // Staff pages send it back to the kiosk; anything else is refused.
+        foreach (['/dashboard', '/orders', '/profile', '/products', '/users'] as $url) {
+            $this->actingAs($kiosk)->get($url)->assertRedirect('/kiosk');
+        }
+        $this->actingAs($kiosk)->put('/profile/password', [])->assertForbidden();
+        $this->actingAs($kiosk)->post('/products', [])->assertForbidden();
     }
 
     public function test_users_sign_in_with_their_username(): void

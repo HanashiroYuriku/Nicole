@@ -4,6 +4,7 @@ import type { UserRole } from "@/types";
 export const ROLE_LABELS: Record<UserRole, string> = {
   admin: "Admin",
   kasir: "Kasir",
+  kiosk: "Kiosk",
 };
 
 export const ROLE_OPTIONS = (Object.keys(ROLE_LABELS) as UserRole[]).map((value) => ({

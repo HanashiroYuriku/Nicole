@@ -47,6 +47,8 @@ return new class extends Migration
             // The tax rate used, so old receipts still show the right percentage.
             $table->decimal('tax_rate', 5, 4)->default(0);
             // The cashier who completed or cancelled the order.
+            // The kiosk account that placed it (one per device), and the cashier who closed it.
+            $table->foreignId('placed_by')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('handled_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('handled_at')->nullable();
             $table->timestamps();
