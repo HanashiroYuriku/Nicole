@@ -150,6 +150,24 @@ class KioskOrderTest extends TestCase
         ])->assertSessionHasErrors(['lines.0.quantity', 'lines.1.product_id', 'payment_method']);
     }
 
+    public function test_a_cashier_can_take_over_when_the_kiosk_device_fails(): void
+    {
+        $kasir = User::factory()->create(['name' => 'Riku']);
+        $product = Product::factory()->create(['stock' => 5]);
+
+        $this->actingAs($kasir)->get('/kiosk')->assertOk();
+        $this->actingAs($kasir)
+            ->post('/kiosk/orders', [
+                'lines' => [['product_id' => $product->id, 'quantity' => 1]],
+                'payment_method' => 'tunai',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $order = Order::sole();
+        $this->assertSame($kasir->id, $order->placed_by, 'the order shows it was entered at the counter');
+        $this->assertSame(4, $product->fresh()->stock);
+    }
+
     public function test_the_receipt_link_must_be_signed(): void
     {
         $product = Product::factory()->create();

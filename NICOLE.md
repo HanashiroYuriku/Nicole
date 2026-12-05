@@ -145,7 +145,7 @@ resources/js/components/orders/*               order-detail-dialog, complete-ord
 resources/js/components/products/*             product-form, adjust-stock-dialog; pages/products/edit.tsx menampilkan riwayat stok
 resources/js/components/export-buttons.tsx     tombol Excel + PDF untuk toolbar list
 resources/js/pages/kiosk/receipt.tsx           struk pesanan (dipakai kiosk dan halaman Pesanan); lebar kertas diingat per perangkat
-tests/Feature/*Test.php                        CoreSafeguards (14), Auth (11), UserManagement (12), ProductManagement (11), KioskOrder (6), OrderManagement (8)
+tests/Feature/*Test.php                        CoreSafeguards (14), Auth (11), UserManagement (12), ProductManagement (11), KioskOrder (7), OrderManagement (8)
 ```
 
 ## Konvensi
