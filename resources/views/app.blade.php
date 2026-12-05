@@ -24,6 +24,8 @@
         </script>
 
         @routes
+        {{-- Required by @vitejs/plugin-react in dev (npm run dev); outputs nothing in production. --}}
+        @viteReactRefresh
         @vite(['resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         @inertiaHead
     </head>
