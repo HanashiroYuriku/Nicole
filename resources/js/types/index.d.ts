@@ -79,3 +79,27 @@ export interface FilterParams {
   date_to?: string;
   [key: string]: string | number | undefined;
 }
+
+/** A row of the user list and the user edit form (UserQueryService::row). */
+export interface UserRow {
+  id: number;
+  name: string;
+  username: string;
+  role: UserRole;
+  is_active: boolean;
+  /** ISO 8601, null if the user never signed in. */
+  last_login_at: string | null;
+  created_at: string;
+}
+
+/** A row of the activity log (ActivityLogController). */
+export interface ActivityLogRow {
+  id: number;
+  /** Machine name, e.g. "user.updated"; see lib/activity.ts for labels. */
+  action: string;
+  description: string;
+  properties: { old?: Record<string, unknown>; new?: Record<string, unknown> } | null;
+  ip_address: string | null;
+  created_at: string;
+  user: Pick<User, "id" | "name" | "username"> | null;
+}

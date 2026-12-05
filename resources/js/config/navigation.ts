@@ -1,4 +1,10 @@
-import { LayoutDashboardIcon, type LucideIcon, MonitorIcon } from "lucide-react";
+import {
+  HistoryIcon,
+  LayoutDashboardIcon,
+  type LucideIcon,
+  MonitorIcon,
+  UsersIcon,
+} from "lucide-react";
 import { route } from "ziggy-js";
 
 import type { User, UserRole } from "@/types";
@@ -50,6 +56,27 @@ export const navigation: readonly NavGroup[] = [
         icon: MonitorIcon,
         description: "Buka layar kiosk",
         keywords: ["pos", "kasir", "layar", "antrian"],
+      },
+    ],
+  },
+  {
+    title: "Administrasi",
+    items: [
+      {
+        title: "Pengguna",
+        routeName: "users.index",
+        icon: UsersIcon,
+        description: "Kelola akun, peran, dan status",
+        keywords: ["user", "akun", "admin", "kasir", "kata sandi"],
+        roles: ["admin"],
+      },
+      {
+        title: "Log aktivitas",
+        routeName: "activity-logs.index",
+        icon: HistoryIcon,
+        description: "Jejak masuk dan perubahan data",
+        keywords: ["audit", "riwayat", "log"],
+        roles: ["admin"],
       },
     ],
   },

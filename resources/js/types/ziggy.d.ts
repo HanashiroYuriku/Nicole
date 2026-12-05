@@ -2,9 +2,53 @@
 declare module 'ziggy-js' {
   interface RouteList {
     "keep-alive": [],
-    "dashboard": [],
     "kiosk.index": [],
     "kiosk.receipt.demo": [],
+    "login": [],
+    "login.store": [],
+    "logout": [],
+    "dashboard": [],
+    "profile.edit": [],
+    "profile.update": [],
+    "profile.password": [],
+    "users.export": [
+        {
+            "name": "format",
+            "required": true
+        }
+    ],
+    "users.index": [],
+    "users.create": [],
+    "users.store": [],
+    "users.edit": [
+        {
+            "name": "user",
+            "required": true,
+            "binding": "id"
+        }
+    ],
+    "users.update": [
+        {
+            "name": "user",
+            "required": true,
+            "binding": "id"
+        }
+    ],
+    "users.password": [
+        {
+            "name": "user",
+            "required": true,
+            "binding": "id"
+        }
+    ],
+    "users.toggle-active": [
+        {
+            "name": "user",
+            "required": true,
+            "binding": "id"
+        }
+    ],
+    "activity-logs.index": [],
     "media.show": [
         {
             "name": "path",
