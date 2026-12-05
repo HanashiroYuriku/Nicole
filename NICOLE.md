@@ -161,4 +161,8 @@ tests/Feature/*Test.php                        CoreSafeguards (14), Auth (10), U
   `public_html`. Jangan unggah `public/hot` (layar kosong). `config:cache` menyimpan path absolut:
   jalankan `optimize` di server, jangan unggah `bootstrap/cache/*.php` dari laptop.
 - Seeder memakai `updateOrCreate` dengan kata sandi `password`: menjalankan `--seed` lagi di
-  production mengembalikan kata sandi akun bawaan.
+  production mengembalikan kata sandi akun bawaan. Cron Job sekali jalan (deploy tanpa SSH)
+  harus dihapus setelah selesai.
+- File Manager cPanel menyembunyikan dotfile: centang *Show Hidden Files* agar `.htaccess` ikut
+  tersalin ke `public_html` (tanpa itu semua halaman selain beranda 404).
+- Setelah mengubah `.env` di server, jalankan `php artisan optimize` lagi (config di-cache).
