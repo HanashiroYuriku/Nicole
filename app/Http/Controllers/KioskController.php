@@ -25,12 +25,12 @@ class KioskController extends Controller
         return Inertia::render('kiosk/receipt-demo', [
             'receipt' => [
                 'store' => [
-                    'name' => config('app.name'),
+                    'name' => 'Seleniasync',
                     'address' => 'Jl. Contoh No. 1, Kota',
                     'phone' => '0812-0000-0000',
                 ],
                 'number' => 'TRX-'.now()->format('Ymd').'-0001',
-                'cashier' => 'Kasir Demo',
+                'cashier' => 'Riku',
                 'issued_at' => now()->toIso8601String(),
                 'lines' => [
                     ['name' => 'Kopi Susu Gula Aren', 'qty' => 2, 'price' => 18000],

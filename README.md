@@ -1,23 +1,41 @@
 # Nicole
 
-Starter template Laravel + Inertia.js (tanpa SSR) + React + TypeScript + MySQL, siap
-dideploy ke shared hosting cPanel tanpa Node.js, Redis, atau WebSocket di server.
+Starter template **Laravel + Inertia.js (tanpa SSR) + React + TypeScript + MySQL** yang siap
+dideploy ke shared hosting cPanel: server produksi hanya butuh PHP dan MySQL, tanpa Node.js,
+Redis, atau WebSocket.
 
-UI diadaptasi dari template Sandrone (Next.js): design token, komponen shadcn/ui
-(`radix-nova`), data table, dan layout.
+UI diadaptasi dari template Sandrone (Next.js): design token, komponen shadcn/ui (`radix-nova`),
+data table, dan layout. Cocok untuk aplikasi admin, POS/kasir, dan kiosk layar sentuh.
+
+> **Status:** Tahap 2 dari 4 selesai (core setup dan adaptasi UI). Modul autentikasi, manajemen
+> user, activity log, ekspor, dan panduan deploy cPanel menyusul. Lihat [NICOLE.md](NICOLE.md).
+
+## Fitur
+
+- **Tiga layout:** `AppLayout` (sidebar, header, palet perintah Ctrl+K, toast), `AuthLayout`,
+  dan `KioskLayout` (layar penuh, target sentuh besar, sesi dijaga tetap hidup).
+- **Data table server-side:** pencarian, filter, rentang tanggal, sorting, dan paginasi tersimpan
+  di URL (bisa di-bookmark).
+- **Polling sebagai pengganti WebSocket:** `usePolling` memuat ulang props tertentu dan berhenti
+  saat tab tidak aktif.
+- **Struk thermal 58/80 mm:** `ThermalReceiptLayout` mencetak struk saja, tanpa elemen dasbor.
+- **Pengaman untuk shared hosting:** pemulihan error 419 (sesi kedaluwarsa), `https` dipaksa di
+  belakang proxy, versi aset dari `manifest.json`, dan penyajian file upload tanpa `symlink()`.
+- **Unduhan aman:** `DownloadButton` untuk Excel/PDF yang membawa filter aktif.
 
 ## Stack
 
 | Lapisan | Versi |
 | --- | --- |
 | PHP | ^8.2 (Laravel 12). Semua paket juga mendukung Laravel 13 / PHP 8.3+ |
-| Laravel | ^12 + `inertiajs/inertia-laravel` ^3.8 + `tightenco/ziggy` ^2.7 |
+| Backend | Laravel ^12, `inertiajs/inertia-laravel` ^3.8, `tightenco/ziggy` ^2.7 |
 | Frontend | React 19, TypeScript 6 (`strict`), Vite 8, Tailwind CSS 4, `@inertiajs/react` ^3.11 |
-| Database | MySQL / MariaDB. Session, cache dan queue memakai driver `database` |
+| Database | MySQL / MariaDB. Session, cache, dan queue memakai driver `database` |
 
 ## Setup lokal
 
-Butuh PHP 8.2+, Composer, MySQL dan Node.js 20.19+ (mis. Laragon di Windows).
+Butuh PHP 8.2+ (ekstensi `zip`, `gd`, `fileinfo`, `xml`, `mbstring`, `pdo_mysql`, `bcmath`),
+Composer, MySQL, dan Node.js 20.19+. Di Windows, Laragon sudah menyediakan semuanya.
 
 ```bash
 composer install
@@ -25,22 +43,18 @@ cp .env.example .env          # isi DB_DATABASE, DB_USERNAME, DB_PASSWORD
 php artisan key:generate
 php artisan migrate
 npm install
-composer dev                  # php artisan serve + vite
-```
-
-Setelah menambah atau mengubah route, buat ulang tipe route untuk `route()` di TypeScript:
-
-```bash
-composer types:routes         # resources/js/types/ziggy.d.ts
+composer dev                  # php artisan serve + vite, buka http://localhost:8000
 ```
 
 ## Perintah
 
 | Perintah | Fungsi |
 | --- | --- |
-| `npm run build` | Build aset ke `public/build/` (yang diunggah ke cPanel) |
+| `composer dev` | Server PHP + Vite dev server |
+| `npm run build` | Build aset ke `public/build/` (folder yang diunggah ke cPanel) |
 | `npm run typecheck` | `tsc --noEmit` |
-| `php artisan test` | Feature test |
+| `php artisan test` | Feature test (SQLite in-memory) |
+| `composer types:routes` | Buat ulang tipe route Ziggy setelah menambah route |
 
 ## Struktur frontend (`resources/js`)
 
@@ -60,10 +74,31 @@ types/                  User, PageProps, PaginatedData<T>, FlashMessage, FilterP
 ## Aturan penting
 
 - **Unduhan file** (Excel, PDF, halaman print) selalu lewat `<DownloadButton>` atau
-  `downloadFile()`: tag `<a href>` biasa. Jangan pakai `<Link>` atau `router.get()` Inertia.
+  `downloadFile()`, yaitu tag `<a href>` biasa. Jangan pakai `<Link>` atau `router.get()` Inertia.
 - **Polling** menggantikan WebSocket: `usePolling({ only: ["prop"] })`. Di controller, kirim prop
   yang dipolling sebagai closure (`'prop' => fn () => ...`).
-- **File upload** dibuat URL-nya dengan `App\Support\MediaUrl::for($path)`, tidak memakai
-  `Storage::url()`, supaya tetap jalan di hosting yang memblokir `symlink()`
-  (`MEDIA_SERVE_MODE`).
-- **Flash**: `return back()->with('success', '...')` tampil sebagai toast.
+- **File upload** dibuat URL-nya dengan `App\Support\MediaUrl::for($path)`, bukan
+  `Storage::url()`, supaya tetap jalan di hosting yang memblokir `symlink()` (`MEDIA_SERVE_MODE`).
+- **Flash:** `return back()->with('success', '...')` tampil sebagai toast.
+- **Konfigurasi** dibaca lewat `config()` (lihat `config/starter.php`), bukan `env()` di luar
+  folder config, agar tetap jalan setelah `php artisan config:cache`.
+
+## Untuk agen AI
+
+Konteks proyek, keputusan, status, dan konvensi ada di [NICOLE.md](NICOLE.md).
+`CLAUDE.md` dan `AGENTS.md` hanya mengarah ke file tersebut.
+
+## Credits & Acknowledgements
+
+- **Hanashiro Yuriku | Dionisius Geovanni Caesario**
+- **Claude Code** - _AI Pair Programmer_
+  Adapted the Sandrone UI to Laravel + Inertia and implemented the template's core: layouts,
+  server-side data table, polling, thermal receipt printing and the shared-hosting safeguards,
+  verifying every stage with type checks, builds, feature tests and in-browser rendering.
+- **Gemini** - _AI Pair Programmer_
+  Served as a technical consultant and coding assistant, providing architectural insights and
+  collaborative debugging throughout the development journey.
+
+  **Disclaimer:** _The name Nicole used in this template is inspired by a character from Genshin
+  Impact. This project is open-source, purely for personal/educational purposes, and is not
+  affiliated with, endorsed, or sponsored by HoYoverse/Cognosphere._

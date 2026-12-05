@@ -1,6 +1,6 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "nicole/starter",
+    "name": "seleniasync/nicole",
     "type": "project",
     "description": "Laravel + Inertia (CSR) + React starter, siap deploy di shared hosting cPanel.",
     "keywords": [
