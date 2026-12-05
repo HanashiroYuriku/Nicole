@@ -247,6 +247,10 @@ tidak pernah menjumlahkan seluruh riwayat (indeks `(product_id, id)` untuk riway
 Konteks proyek, keputusan, status, dan konvensi ada di [NICOLE.md](NICOLE.md).
 `CLAUDE.md` dan `AGENTS.md` hanya mengarah ke file tersebut.
 
+## Lisensi
+
+[MIT](LICENSE).
+
 ## Credits & Acknowledgements
 
 - **Hanashiro Yuriku | Dionisius Geovanni Caesario**
