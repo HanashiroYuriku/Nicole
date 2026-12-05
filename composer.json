@@ -76,6 +76,10 @@
         ],
         "types:routes": [
             "@php artisan ziggy:generate --types-only resources/js/types/ziggy.d.ts"
+        ],
+        "release": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php scripts/release.php"
         ]
     },
     "extra": {
@@ -96,5 +100,9 @@
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "scripts-descriptions": {
+        "release": "Build an upload-ready ZIP for cPanel (see DEPLOYMENT_CPANEL.md)",
+        "types:routes": "Regenerate Ziggy route types"
+    }
 }
