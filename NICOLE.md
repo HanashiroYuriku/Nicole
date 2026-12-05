@@ -32,21 +32,14 @@ Template ini nanti dipakai untuk membangun aplikasi kiosk koperasi.
 | 1 | Audit Sandrone, rencana, versi paket | Selesai |
 | 2 | Core setup, adaptasi UI, 3 layout, hooks, pengaman 419/HTTPS/versi aset | **Selesai**, diverifikasi (tsc, build, 13 feature test, render di browser) |
 | 3 | Auth username + `is_active`, RBAC, CRUD User (blueprint), Activity Log, ekspor Excel/PDF | **Selesai**, diverifikasi (tsc, build, 36 feature test, alur login → CRUD → ekspor di browser) |
-| 4 | Verifikasi akhir + `DEPLOYMENT_CPANEL.md` | Belum |
+| 4 | Verifikasi akhir + `DEPLOYMENT_CPANEL.md` + `composer release` | **Selesai**, diverifikasi (ZIP rilis diekstrak ke susunan `nicole/` + `public_html/`, production + `optimize`, login → daftar → ekspor di browser) |
 
 Akun seeder (`php artisan migrate --seed`): admin `yuriku` dan kasir `riku`, kata sandi `password`.
 
-## Langkah berikutnya (Tahap 4)
+## Langkah berikutnya
 
-1. `DEPLOYMENT_CPANEL.md`: struktur folder (app di luar `public_html`, isi `public/` ke
-   `public_html`, ubah path di `index.php`), `.env` production, `composer install --no-dev`
-   (lokal lalu unggah `vendor/` jika tanpa SSH), `npm run build` lalu unggah `public/build/`,
-   `migrate --force --seed`, `config:cache`/`route:cache`/`view:cache`, cron `schedule:run`
-   (opsional), AutoSSL + `FORCE_HTTPS`, `MEDIA_SERVE_MODE`, izin folder `storage/`
-   dan `bootstrap/cache/`, ganti kata sandi akun seeder.
-2. Catatan server lokal LAN (PRD kiosk): `FORCE_HTTPS=false`, `SESSION_SECURE_COOKIE=false`.
-3. Verifikasi akhir: `composer install --no-dev` + `config:cache` + `route:cache` tetap jalan
-   (tidak ada closure route, tidak ada `env()` di luar config), README final.
+Template selesai. Proyek berikutnya (aplikasi kiosk koperasi) dibuat dari template ini; tambah
+modul dengan langkah di bawah. Deploy: `DEPLOYMENT_CPANEL.md`.
 
 ## Cara menambah modul baru (contoh acuan: Users)
 
@@ -81,6 +74,7 @@ npm run typecheck       # tsc --noEmit
 npm run build           # public/build/ (yang diunggah ke cPanel)
 php artisan test        # SQLite in-memory (phpunit.xml)
 composer types:routes   # resources/js/types/ziggy.d.ts setelah route berubah
+composer release        # release/nicole-*.zip: commit HEAD + vendor --no-dev + public/build (scripts/release.php)
 ```
 
 Verifikasi sebelum menyatakan selesai: `npm run typecheck`, `npm run build`, `php artisan test`.
@@ -162,3 +156,9 @@ tests/Feature/*Test.php                        CoreSafeguards (14), Auth (10), U
   oleh halaman (lihat `onConfirm` di `pages/users/index.tsx`).
 - Breadcrumb melewati segmen ID (`/users/5/edit` → "Pengguna / Ubah"); judul segmen di `SEGMENT_TITLES`.
 - Tulis file PHP dengan tool Write/Edit, bukan heredoc + sed: backslash namespace mudah rusak.
+- Deploy: `public/index.php` mencari aplikasi di `../` atau `../nicole` (`APP_FOLDER`) dan memanggil
+  `usePublicPath(__DIR__)`; tanpa itu manifest Vite tidak ditemukan saat isi `public/` dipindah ke
+  `public_html`. Jangan unggah `public/hot` (layar kosong). `config:cache` menyimpan path absolut:
+  jalankan `optimize` di server, jangan unggah `bootstrap/cache/*.php` dari laptop.
+- Seeder memakai `updateOrCreate` dengan kata sandi `password`: menjalankan `--seed` lagi di
+  production mengembalikan kata sandi akun bawaan.

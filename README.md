@@ -7,8 +7,8 @@ Redis, atau WebSocket.
 UI diadaptasi dari template Sandrone (Next.js): design token, komponen shadcn/ui (`radix-nova`),
 data table, dan layout. Cocok untuk aplikasi admin, POS/kasir, dan kiosk layar sentuh.
 
-> **Status:** Tahap 3 dari 4 selesai (core, autentikasi, manajemen pengguna, log aktivitas,
-> ekspor). Panduan deploy cPanel menyusul. Lihat [NICOLE.md](NICOLE.md).
+> **Status:** siap dipakai sebagai template (keempat tahap selesai). Panduan deploy:
+> [DEPLOYMENT_CPANEL.md](DEPLOYMENT_CPANEL.md). Konteks proyek: [NICOLE.md](NICOLE.md).
 
 ## Fitur
 
@@ -67,6 +67,14 @@ Akun contoh dari seeder (kata sandi `password`, segera ganti di server sungguhan
 | `npm run typecheck` | `tsc --noEmit` |
 | `php artisan test` | Feature test (SQLite in-memory) |
 | `composer types:routes` | Buat ulang tipe route Ziggy setelah menambah route |
+| `composer release` | ZIP siap unggah ke cPanel (kode + `vendor/` production + `public/build/`) |
+
+## Deploy
+
+Server produksi tidak butuh Node.js, Composer, atau SSH. `composer release` di laptop
+menghasilkan satu ZIP; unggah ke cPanel, ekstrak, isi `.env`, jalankan migrasi. Langkah lengkap,
+termasuk server lokal LAN tanpa SSL dan daftar masalah umum, ada di
+[DEPLOYMENT_CPANEL.md](DEPLOYMENT_CPANEL.md).
 
 ## Struktur frontend (`resources/js`)
 

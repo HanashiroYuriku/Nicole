@@ -38,7 +38,7 @@ function deploymentChecks(system: SystemInfo, isHttps: boolean): Check[] {
     {
       label: "APP_DEBUG mati di production",
       ok: !production || !system.debug,
-      hint: "APP_DEBUG=true di production menampilkan stack trace dan isi .env ke pengunjung.",
+      hint: "APP_DEBUG=true di production menampilkan detail teknis (stack trace, query) ke pengunjung.",
     },
     {
       label: "Halaman dibuka lewat HTTPS",
