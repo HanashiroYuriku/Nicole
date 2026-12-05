@@ -132,8 +132,8 @@ app/Actions/Products/*                         Create/Update (gambar di disk pub
 app/Actions/Orders/PlaceOrder.php              checkout kiosk: lockForUpdate produk, cek aktif+stok, harga dari DB, pajak, nomor Ymd-NNNN
 app/Actions/Orders/{Complete,Cancel}Order.php  EnsureOrderOpen::lock (cegah dobel klik); batal = stok kembali
 app/Services/{Product,Order}QueryService.php   list + ekspor; ProductQueryService::catalog() untuk kiosk; OrderQueryService::today() untuk dasbor
-app/Http/Controllers/KioskController.php       index (products dipolling), store → Inertia::flash('order') → dialog, receipt (signed URL 30 menit)
-app/Http/Controllers/{Product,Order}Controller.php  products: admin; orders: semua peran (antrean kasir, polling 10 dtk)
+app/Http/Controllers/KioskController.php       index (products dipolling 15 dtk), store → Inertia::flash('order') → dialog, receipt (signed URL 30 menit)
+app/Http/Controllers/{Product,Order}Controller.php  products: admin; orders: semua peran (antrean kasir, polling 5 dtk)
 config/starter.php                             + store (nama/alamat/telp struk), order_tax_rate (ORDER_TAX_RATE, default 0)
 resources/js/components/kiosk/*                cart-store (sessionStorage + useSyncExternalStore, sync dengan katalog), product-tile, cart-panel, order-placed-dialog
 resources/js/pages/kiosk/receipt.tsx           struk pesanan (dipakai kiosk dan halaman Pesanan); lebar kertas diingat per perangkat

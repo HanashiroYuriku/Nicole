@@ -53,7 +53,7 @@ type Props = PageProps<{
 
 type Decision = { order: OrderRow; action: "complete" | "cancel" };
 
-const POLL_MS = 10_000;
+const POLL_MS = 5_000;
 
 /**
  * The cashier's queue. New kiosk orders appear by polling (no WebSocket on shared hosting);

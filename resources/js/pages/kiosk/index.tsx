@@ -17,7 +17,7 @@ import type { KioskProduct, PageProps, PaymentMethod, PlacedOrder } from "@/type
 type Props = PageProps<{ products: KioskProduct[]; taxRate: number; lowStock: number }>;
 
 /** Prices and stock refresh this often while the screen is visible. */
-const POLL_MS = 30_000;
+const POLL_MS = 15_000;
 
 const GRID = "grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-3";
 

@@ -16,7 +16,7 @@ import { formatCurrency } from "@/lib/utils";
 import type { PlacedOrder } from "@/types";
 
 /** Closes by itself, so the next customer finds an empty kiosk. */
-const AUTO_CLOSE_MS = 60_000;
+const AUTO_CLOSE_MS = 20_000;
 
 /** After checkout: the number to show at the cashier, the amount and how to pay. */
 export function OrderPlacedDialog({
