@@ -81,9 +81,9 @@ class HandleInertiaRequests extends Middleware
         return [
             'id' => $user->getKey(),
             'name' => $user->name,
-            'username' => $user->username ?? null,
-            'role' => $user->role ?? null,
-            'is_active' => (bool) ($user->is_active ?? true),
+            'username' => $user->username,
+            'role' => $user->role->value,
+            'is_active' => $user->is_active,
         ];
     }
 

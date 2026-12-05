@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Models\User;
 use App\Providers\AppServiceProvider;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Session\TokenMismatchException;
@@ -19,6 +21,8 @@ use Tests\TestCase;
  */
 class CoreSafeguardsTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_keep_alive_returns_a_fresh_token_and_is_not_cached(): void
     {
         $response = $this->getJson('/keep-alive');
@@ -62,7 +66,8 @@ class CoreSafeguardsTest extends TestCase
 
     public function test_a_stale_asset_version_forces_a_full_reload(): void
     {
-        $this->get('/dashboard', ['X-Inertia' => 'true', 'X-Inertia-Version' => 'old-build'])
+        $this->actingAs(User::factory()->create())
+            ->get('/dashboard', ['X-Inertia' => 'true', 'X-Inertia-Version' => 'old-build'])
             ->assertStatus(409)
             ->assertHeader('X-Inertia-Location');
     }
@@ -132,6 +137,8 @@ class CoreSafeguardsTest extends TestCase
 
     public function test_session_flash_reaches_the_page_as_inertia_flash(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $this->withSession(['success' => 'Data tersimpan'])
             ->get('/dashboard')
             ->assertInertia(fn (Assert $page) => $page->component('dashboard'));
@@ -155,10 +162,21 @@ class CoreSafeguardsTest extends TestCase
 
     public function test_shared_props_contain_app_name_and_guest_user(): void
     {
-        $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page
-            ->component('dashboard')
+        $this->get('/login')->assertInertia(fn (Assert $page) => $page
+            ->component('auth/login')
             ->where('app.name', config('app.name'))
-            ->where('auth.user', null)
+            ->where('auth.user', null));
+    }
+
+    public function test_shared_props_contain_the_signed_in_user(): void
+    {
+        $user = User::factory()->admin()->create(['username' => 'yuriku']);
+
+        $this->actingAs($user)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+            ->component('dashboard')
+            ->where('auth.user.username', 'yuriku')
+            ->where('auth.user.role', 'admin')
+            ->missing('auth.user.password')
             ->has('system.php'));
     }
 

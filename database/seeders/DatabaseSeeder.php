@@ -2,24 +2,26 @@
 
 namespace Database\Seeders;
 
+use App\Enums\UserRole;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
-     * Seed the application's database.
+     * Starter accounts. Change the passwords right after the first sign-in on a
+     * real server (Profil & kata sandi), or create your own admin with tinker.
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        User::updateOrCreate(
+            ['username' => 'yuriku'],
+            ['name' => 'Hanashiro Yuriku', 'role' => UserRole::Admin, 'password' => 'password', 'is_active' => true],
+        );
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        User::updateOrCreate(
+            ['username' => 'riku'],
+            ['name' => 'Riku', 'role' => UserRole::Kasir, 'password' => 'password', 'is_active' => true],
+        );
     }
 }
