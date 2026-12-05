@@ -1,0 +1,45 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| Starter template settings
+|--------------------------------------------------------------------------
+|
+| Every switch the template adds on top of Laravel lives here, so it can be
+| read with config() (which keeps working after `php artisan config:cache`,
+| unlike env() outside the config folder).
+|
+*/
+
+return [
+
+    /*
+    | Force every generated URL (route(), url(), asset(), Ziggy) to https://.
+    | Needed on cPanel when SSL ends at a proxy and PHP sees plain http, which
+    | otherwise produces mixed-content URLs. On by default in production.
+    */
+    'force_https' => (bool) env('FORCE_HTTPS', env('APP_ENV') === 'production'),
+
+    /*
+    | Proxies whose X-Forwarded-* headers are trusted (client IP, scheme, host).
+    | "*" trusts the machine that connects to PHP, which is right when the site
+    | is only reachable through the host's proxy (LiteSpeed, nginx, Cloudflare).
+    | If clients can reach PHP directly, list the proxy IPs instead, otherwise
+    | they can spoof their IP address. Empty disables forwarded headers.
+    */
+    'trusted_proxies' => env('TRUSTED_PROXIES', '*'),
+
+    /*
+    | How uploaded files on the "public" disk get their URL (App\Support\MediaUrl):
+    |  - "route": served by MediaController at /media/{path}. Needs no symlink,
+    |    so it works on hosts that block symlink() / `storage:link`.
+    |  - "url": the disk's own URL. Use it after `storage:link` succeeded, or
+    |    with PUBLIC_DISK_ROOT pointing inside public_html (see filesystems.php).
+    */
+    'media' => [
+        'serve_mode' => env('MEDIA_SERVE_MODE', 'route'),
+        'disk' => 'public',
+        'max_age' => (int) env('MEDIA_CACHE_MAX_AGE', 60 * 60 * 24 * 7),
+    ],
+
+];

@@ -40,8 +40,11 @@ return [
 
         'public' => [
             'driver' => 'local',
-            'root' => storage_path('app/public'),
-            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
+            // On hosts without symlink(), either keep this root and serve files through
+            // /media (MEDIA_SERVE_MODE=route), or point PUBLIC_DISK_ROOT at a folder
+            // inside public_html with PUBLIC_DISK_URL as its URL (MEDIA_SERVE_MODE=url).
+            'root' => env('PUBLIC_DISK_ROOT', storage_path('app/public')),
+            'url' => env('PUBLIC_DISK_URL', rtrim(env('APP_URL', 'http://localhost'), '/').'/storage'),
             'visibility' => 'public',
             'throw' => false,
             'report' => false,
