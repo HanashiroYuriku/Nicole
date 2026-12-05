@@ -2,9 +2,13 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasLabels;
+
 /** How the customer will pay at the cashier. Keep lib/orders.ts in step. */
 enum PaymentMethod: string
 {
+    use HasLabels;
+
     case Tunai = 'tunai';
     case Qris = 'qris';
     case Kartu = 'kartu';
@@ -16,17 +20,5 @@ enum PaymentMethod: string
             self::Qris => 'QRIS',
             self::Kartu => 'Kartu',
         };
-    }
-
-    /** @return list<string> */
-    public static function values(): array
-    {
-        return array_column(self::cases(), 'value');
-    }
-
-    /** @return array<string, string> value => label */
-    public static function labels(): array
-    {
-        return array_combine(self::values(), array_map(fn (self $case) => $case->label(), self::cases()));
     }
 }

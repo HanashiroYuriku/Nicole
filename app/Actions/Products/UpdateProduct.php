@@ -2,13 +2,21 @@
 
 namespace App\Actions\Products;
 
+use App\Enums\StockMovementType;
 use App\Models\Product;
 use App\Services\ActivityLogService;
+use App\Services\StockService;
+use App\Support\ImageResizer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
+/**
+ * Edits the product's details. The stock number itself is not editable here: a
+ * form opened before a sale would overwrite it. It changes through AdjustStock;
+ * this only switches tracking on (with an opening stock) or off.
+ */
 class UpdateProduct
 {
     private const LOGGED = ['sku', 'name', 'category', 'price', 'stock', 'image_path'];
@@ -17,12 +25,12 @@ class UpdateProduct
      * A new image replaces the old one; `remove_image` drops it. The old file is
      * deleted only after the row is saved, so a failed save keeps a working image.
      *
-     * @param  array{sku: string, name: string, category: string, price: int, stock: int|null, image?: UploadedFile|null, remove_image?: bool}  $data
+     * @param  array{sku: string, name: string, category: string, price: int, track_stock: bool, stock?: int|null, image?: UploadedFile|null, remove_image?: bool}  $data
      */
     public function handle(Product $product, array $data): Product
     {
         $image = $data['image'] ?? null;
-        $newPath = $image?->store(CreateProduct::IMAGE_DIR, 'public') ?: null;
+        $newPath = $image ? ImageResizer::store($image, CreateProduct::IMAGE_DIR) : null;
         $oldPath = $product->image_path;
 
         $imagePath = match (true) {
@@ -33,6 +41,7 @@ class UpdateProduct
 
         try {
             DB::transaction(function () use ($product, $data, $imagePath) {
+                $product->lockRow();
                 $old = $product->only(self::LOGGED);
 
                 $product->update([
@@ -40,9 +49,10 @@ class UpdateProduct
                     'name' => $data['name'],
                     'category' => $data['category'],
                     'price' => $data['price'],
-                    'stock' => $data['stock'],
                     'image_path' => $imagePath,
                 ]);
+
+                $this->switchTracking($product, $data['track_stock'], (int) ($data['stock'] ?? 0));
 
                 ActivityLogService::log(
                     'product.updated',
@@ -64,5 +74,21 @@ class UpdateProduct
         }
 
         return $product;
+    }
+
+    private function switchTracking(Product $product, bool $track, int $opening): void
+    {
+        if ($track && ! $product->tracksStock()) {
+            $product->update(['stock' => 0]);
+            if ($opening > 0) {
+                StockService::move($product, $opening, StockMovementType::Awal);
+            }
+        } elseif (! $track && $product->tracksStock()) {
+            // Close the ledger at zero, so it still sums to the balance if tracking resumes.
+            if ($product->stock > 0) {
+                StockService::move($product, -$product->stock, StockMovementType::Penyesuaian, note: 'Stok tidak dihitung lagi');
+            }
+            $product->update(['stock' => null]);
+        }
     }
 }

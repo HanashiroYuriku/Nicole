@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Example catalog and orders (Tahap 5). Money is whole rupiah in unsigned integers:
+     * Example catalog, orders and stock ledger (Tahap 5). Money is whole rupiah in unsigned integers:
      * no floats, no rounding surprises.
      */
     public function up(): void
@@ -19,6 +19,7 @@ return new class extends Migration
             // Values of App\Enums\ProductCategory.
             $table->string('category', 20)->index();
             $table->unsignedInteger('price');
+            // Running balance of stock_movements (StockService keeps them in step).
             // Null: stock is not tracked (services).
             $table->unsignedInteger('stock')->nullable();
             // Inactive products are hidden from the kiosk. Products are never deleted:
@@ -40,6 +41,9 @@ return new class extends Migration
             $table->unsignedInteger('subtotal');
             $table->unsignedInteger('tax');
             $table->unsignedInteger('total');
+            // Cash handed over and change given; for non-cash payments paid = total.
+            $table->unsignedInteger('paid_amount')->nullable();
+            $table->unsignedInteger('change_amount')->nullable();
             // The tax rate used, so old receipts still show the right percentage.
             $table->decimal('tax_rate', 5, 4)->default(0);
             // The cashier who completed or cancelled the order.
@@ -60,10 +64,29 @@ return new class extends Migration
             $table->unsignedInteger('quantity');
             $table->unsignedInteger('line_total');
         });
+
+        // Stock ledger: every change with its reason. Append-only.
+        Schema::create('stock_movements', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('product_id')->constrained()->restrictOnDelete();
+            // Values of App\Enums\StockMovementType.
+            $table->string('type', 20);
+            // Signed: + in, - out.
+            $table->integer('quantity');
+            $table->unsignedInteger('stock_after');
+            $table->foreignId('order_id')->nullable()->constrained()->nullOnDelete();
+            // Null for kiosk sales and automatic cancellations.
+            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            $table->string('note', 200)->nullable();
+            $table->timestamp('created_at')->useCurrent();
+
+            $table->index(['product_id', 'id']);
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('stock_movements');
         Schema::dropIfExists('order_items');
         Schema::dropIfExists('orders');
         Schema::dropIfExists('products');

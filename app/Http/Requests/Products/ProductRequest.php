@@ -10,11 +10,13 @@ use Illuminate\Validation\Rule;
 
 /**
  * Create and edit share the rules. Access is checked by the route's `role:admin`.
- * An empty stock means "not tracked" (services); the form sends "" for it.
+ * `stock` is the opening stock, used only when tracking starts (create, or switching
+ * it on); later changes go through AdjustStock.
  */
 class ProductRequest extends FormRequest
 {
-    public const MAX_IMAGE_KB = 2048;
+    /** Photos are shrunk on upload (ImageResizer); PHP upload_max_filesize must allow this too. */
+    public const MAX_IMAGE_KB = 4096;
 
     public function authorize(): bool
     {
@@ -40,6 +42,7 @@ class ProductRequest extends FormRequest
             'name' => ['required', 'string', 'min:2', 'max:100'],
             'category' => ['required', Rule::enum(ProductCategory::class)],
             'price' => ['required', 'integer', 'min:0', 'max:100000000'],
+            'track_stock' => ['required', 'boolean'],
             'stock' => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.self::MAX_IMAGE_KB],
             'remove_image' => ['boolean'],

@@ -1,8 +1,11 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+/*
+| Run by one cPanel cron every minute: `php artisan schedule:run`
+| (DEPLOYMENT_CPANEL.md, "Cron dan antrean").
+*/
+
+// Unpaid kiosk orders give their stock back (ORDER_EXPIRE_MINUTES).
+Schedule::command('orders:expire')->everyMinute()->withoutOverlapping();

@@ -21,9 +21,12 @@ const AUTO_CLOSE_MS = 20_000;
 /** After checkout: the number to show at the cashier, the amount and how to pay. */
 export function OrderPlacedDialog({
   order,
+  expireMinutes,
   onClose,
 }: {
   order: PlacedOrder | null;
+  /** Shown as the deadline to pay; 0 hides it. */
+  expireMinutes: number;
   onClose: () => void;
 }) {
   useEffect(() => {
@@ -58,6 +61,11 @@ export function OrderPlacedDialog({
             </span>
             <span className="numeric mt-2 text-lg font-semibold">{formatCurrency(order.total)}</span>
           </div>
+          {expireMinutes > 0 ? (
+            <p className="text-center text-sm text-muted-foreground">
+              Bayar dalam {expireMinutes} menit. Setelah itu pesanan dibatalkan otomatis.
+            </p>
+          ) : null}
 
           <DialogFooter className="gap-2 sm:justify-center">
             <Button variant="outline" size="lg" className="touch-target" asChild>

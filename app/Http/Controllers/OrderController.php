@@ -7,6 +7,7 @@ use App\Actions\Orders\CompleteOrder;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Exports\OrdersExport;
+use App\Http\Requests\Orders\CompleteOrderRequest;
 use App\Models\Order;
 use App\Services\ActivityLogService;
 use App\Services\OrderQueryService;
@@ -33,14 +34,19 @@ class OrderController extends Controller
             'orders' => fn () => $this->orders->paginate($list),
             'filters' => fn () => $list->toArray(max(1, (int) $request->query('page', 1))),
             'openCount' => fn () => Order::query()->where('status', OrderStatus::Baru)->count(),
+            // The page chimes when this grows: a new kiosk order arrived.
+            'latestOrderId' => fn () => (int) Order::query()->max('id'),
         ]);
     }
 
-    public function complete(Request $request, Order $order, CompleteOrder $action): RedirectResponse
+    public function complete(CompleteOrderRequest $request, Order $order, CompleteOrder $action): RedirectResponse
     {
-        $action->handle($order, $request->user());
+        $paid = $request->validated('paid_amount');
+        $action->handle($order, $request->user(), $paid === null ? null : (int) $paid);
 
-        return back()->with('success', "Pesanan {$order->number} selesai.");
+        return back()->with('success', $order->change_amount > 0
+            ? "Pesanan {$order->number} selesai. Kembalian Rp ".number_format($order->change_amount, 0, ',', '.').'.'
+            : "Pesanan {$order->number} selesai.");
     }
 
     public function cancel(Request $request, Order $order, CancelOrder $action): RedirectResponse

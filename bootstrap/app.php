@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureKioskAllowed;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -34,6 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
             'active' => EnsureUserIsActive::class,
+            'kiosk' => EnsureKioskAllowed::class,
         ]);
 
         // Signed-in users opening /login go to the dashboard.

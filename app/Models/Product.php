@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use App\Enums\ProductCategory;
+use App\Models\Concerns\LocksRow;
 use App\Support\MediaUrl;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -16,7 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property ProductCategory $category
  * @property int $price
- * @property int|null $stock null when not tracked
+ * @property int|null $stock null when not tracked; change it only through App\Services\StockService
  * @property bool $is_active
  * @property string|null $image_path
  * @property Carbon $created_at
@@ -25,7 +27,7 @@ use Illuminate\Support\Carbon;
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
-    use HasFactory;
+    use HasFactory, LocksRow;
 
     /** @var list<string> */
     protected $fillable = [
@@ -57,6 +59,12 @@ class Product extends Model
     public function scopeActive(Builder $query): void
     {
         $query->where('is_active', true);
+    }
+
+    /** @return HasMany<StockMovement, $this> */
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
     }
 
     public function imageUrl(): ?string

@@ -3,23 +3,28 @@
 namespace App\Actions\Orders;
 
 use App\Enums\OrderStatus;
+use App\Enums\StockMovementType;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\ActivityLogService;
+use App\Services\StockService;
 use Illuminate\Support\Facades\DB;
 
-/** The customer didn't pay or changed their mind: the stock goes back. */
+/**
+ * The customer didn't pay or changed their mind: the stock goes back. Without a
+ * cashier it is the automatic expiry (`orders:expire`).
+ */
 class CancelOrder
 {
-    public function handle(Order $order, User $cashier): Order
+    public function handle(Order $order, ?User $cashier, ?string $reason = null): Order
     {
-        return DB::transaction(function () use ($order, $cashier) {
-            $order = EnsureOrderOpen::lock($order);
+        return DB::transaction(function () use ($order, $cashier, $reason) {
+            EnsureOrderOpen::lock($order);
 
             $order->update([
                 'status' => OrderStatus::Batal,
-                'handled_by' => $cashier->id,
+                'handled_by' => $cashier?->id,
                 'handled_at' => now(),
             ]);
 
@@ -32,14 +37,20 @@ class CancelOrder
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get()
-                ->each(fn (Product $product) => $product->increment('stock', $quantities[$product->id]));
+                ->each(fn (Product $product) => StockService::move(
+                    $product,
+                    $quantities[$product->id],
+                    StockMovementType::Batal,
+                    $order,
+                ));
 
             ActivityLogService::log(
-                'order.cancelled',
+                $cashier ? 'order.cancelled' : 'order.expired',
                 $order,
                 ['status' => OrderStatus::Baru],
                 ['status' => OrderStatus::Batal],
-                "Membatalkan pesanan {$order->number}",
+                $reason ?? "Membatalkan pesanan {$order->number}",
+                $cashier,
             );
 
             return $order;

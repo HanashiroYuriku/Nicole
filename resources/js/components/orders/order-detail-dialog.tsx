@@ -80,6 +80,14 @@ export function OrderDetailDialog({ order, onClose, actions }: OrderDetailDialog
             <dd className="numeric text-right text-base font-semibold">
               {formatCurrency(order.total)}
             </dd>
+            {order.payment_method === "tunai" && order.paid_amount !== null ? (
+              <>
+                <dt className="text-muted-foreground">Tunai</dt>
+                <dd className="numeric text-right">{formatCurrency(order.paid_amount)}</dd>
+                <dt className="text-muted-foreground">Kembalian</dt>
+                <dd className="numeric text-right">{formatCurrency(order.change_amount ?? 0)}</dd>
+              </>
+            ) : null}
           </dl>
 
           {actions ? <DialogFooter className="gap-2">{actions}</DialogFooter> : null}

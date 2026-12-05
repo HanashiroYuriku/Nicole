@@ -2,8 +2,11 @@
 
 namespace App\Actions\Products;
 
+use App\Enums\StockMovementType;
 use App\Models\Product;
 use App\Services\ActivityLogService;
+use App\Services\StockService;
+use App\Support\ImageResizer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -13,11 +16,13 @@ class CreateProduct
 {
     public const IMAGE_DIR = 'products';
 
-    /** @param array{sku: string, name: string, category: string, price: int, stock: int|null, image?: UploadedFile|null} $data */
+    /**
+     * @param  array{sku: string, name: string, category: string, price: int, track_stock: bool, stock?: int|null, image?: UploadedFile|null}  $data
+     */
     public function handle(array $data): Product
     {
         $image = $data['image'] ?? null;
-        $path = $image?->store(self::IMAGE_DIR, 'public');
+        $path = $image ? ImageResizer::store($image, self::IMAGE_DIR) : null;
 
         try {
             return DB::transaction(function () use ($data, $path) {
@@ -26,9 +31,15 @@ class CreateProduct
                     'name' => $data['name'],
                     'category' => $data['category'],
                     'price' => $data['price'],
-                    'stock' => $data['stock'],
-                    'image_path' => $path ?: null,
+                    // The opening stock goes through the ledger like every other change.
+                    'stock' => $data['track_stock'] ? 0 : null,
+                    'image_path' => $path,
                 ]);
+
+                $opening = (int) ($data['stock'] ?? 0);
+                if ($data['track_stock'] && $opening > 0) {
+                    StockService::move($product, $opening, StockMovementType::Awal);
+                }
 
                 ActivityLogService::log(
                     'product.created',

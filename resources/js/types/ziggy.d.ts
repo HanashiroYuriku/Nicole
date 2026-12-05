@@ -76,6 +76,13 @@ declare module 'ziggy-js' {
             "binding": "id"
         }
     ],
+    "products.stock": [
+        {
+            "name": "product",
+            "required": true,
+            "binding": "id"
+        }
+    ],
     "users.export": [
         {
             "name": "format",

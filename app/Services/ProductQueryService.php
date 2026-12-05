@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\ProductCategory;
 use App\Models\Product;
+use App\Models\StockMovement;
 use App\Support\ListQuery;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -88,6 +89,31 @@ class ProductQueryService
             'image_url' => $product->imageUrl(),
             'updated_at' => $product->updated_at->toIso8601String(),
         ];
+    }
+
+    /**
+     * The latest stock changes of a product, newest first, for its edit page.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function movements(Product $product, int $limit = 20): array
+    {
+        return $product->stockMovements()
+            ->with(['user:id,name', 'order:id,number'])
+            ->latest('id')
+            ->limit($limit)
+            ->get()
+            ->map(fn (StockMovement $movement) => [
+                'id' => $movement->id,
+                'type' => $movement->type->value,
+                'quantity' => $movement->quantity,
+                'stock_after' => $movement->stock_after,
+                'note' => $movement->note,
+                'order_number' => $movement->order?->number,
+                'user' => $movement->user?->name,
+                'created_at' => $movement->created_at->toIso8601String(),
+            ])
+            ->all();
     }
 
     /**

@@ -7,23 +7,20 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Locks the order row and checks it is still "baru", so two cashiers clicking at
- * once can't both complete (or cancel and return stock for) the same order.
- * Call inside a transaction.
+ * once (or a cashier and the expiry job) can't both complete or cancel it, and
+ * stock is never returned twice. Call inside a transaction.
  */
 final class EnsureOrderOpen
 {
     public static function lock(Order $order): Order
     {
-        /** @var Order $fresh */
-        $fresh = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+        $order->lockRow();
 
-        if (! $fresh->isOpen()) {
+        if (! $order->isOpen()) {
             throw ValidationException::withMessages([
-                'status' => "Pesanan {$fresh->number} sudah ".mb_strtolower($fresh->status->label()).'.',
+                'status' => "Pesanan {$order->number} sudah ".mb_strtolower($order->status->label()).'.',
             ]);
         }
-
-        $order->setRawAttributes($fresh->getAttributes(), true);
 
         return $order;
     }

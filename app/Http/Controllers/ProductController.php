@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Products\AdjustStock;
 use App\Actions\Products\CreateProduct;
 use App\Actions\Products\ToggleProductActive;
 use App\Actions\Products\UpdateProduct;
 use App\Enums\ProductCategory;
 use App\Exports\ProductsExport;
+use App\Http\Requests\Products\AdjustStockRequest;
 use App\Http\Requests\Products\ProductRequest;
 use App\Models\Product;
 use App\Services\ActivityLogService;
@@ -53,6 +55,7 @@ class ProductController extends Controller
     {
         return Inertia::render('products/edit', [
             'product' => ProductQueryService::row($product),
+            'movements' => ProductQueryService::movements($product),
             'maxImageKb' => ProductRequest::MAX_IMAGE_KB,
         ]);
     }
@@ -72,6 +75,13 @@ class ProductController extends Controller
         return back()->with('success', $product->is_active
             ? "{$product->name} tampil lagi di kiosk."
             : "{$product->name} disembunyikan dari kiosk.");
+    }
+
+    public function adjustStock(AdjustStockRequest $request, Product $product, AdjustStock $action): RedirectResponse
+    {
+        $action->handle($product, (int) $request->validated('quantity'), $request->validated('note'));
+
+        return back()->with('success', "Stok {$product->name} sekarang {$product->stock}.");
     }
 
     public function export(Request $request, string $format): HttpResponse

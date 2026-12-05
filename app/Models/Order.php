@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
+use App\Models\Concerns\LocksRow;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -20,6 +21,8 @@ use Illuminate\Support\Carbon;
  * @property int $subtotal
  * @property int $tax
  * @property int $total
+ * @property int|null $paid_amount cash handed over (= total for non-cash)
+ * @property int|null $change_amount
  * @property string $tax_rate
  * @property int|null $handled_by
  * @property Carbon|null $handled_at
@@ -28,6 +31,8 @@ use Illuminate\Support\Carbon;
  */
 class Order extends Model
 {
+    use LocksRow;
+
     /** @var list<string> */
     protected $fillable = [
         'number',
@@ -37,6 +42,8 @@ class Order extends Model
         'subtotal',
         'tax',
         'total',
+        'paid_amount',
+        'change_amount',
         'tax_rate',
         'handled_by',
         'handled_at',
@@ -51,6 +58,8 @@ class Order extends Model
             'subtotal' => 'integer',
             'tax' => 'integer',
             'total' => 'integer',
+            'paid_amount' => 'integer',
+            'change_amount' => 'integer',
             'tax_rate' => 'decimal:4',
             'handled_at' => 'datetime',
         ];

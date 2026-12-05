@@ -10,14 +10,24 @@ import { OrderPlacedDialog } from "@/components/kiosk/order-placed-dialog";
 import { ProductTile } from "@/components/kiosk/product-tile";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useIdle } from "@/hooks/use-idle";
 import { usePolling } from "@/hooks/use-polling";
 import { CATEGORY_OPTIONS } from "@/lib/orders";
 import type { KioskProduct, PageProps, PaymentMethod, PlacedOrder } from "@/types";
 
-type Props = PageProps<{ products: KioskProduct[]; taxRate: number; lowStock: number }>;
+type Props = PageProps<{
+  products: KioskProduct[];
+  taxRate: number;
+  lowStock: number;
+  /** Unpaid orders are cancelled after this many minutes; 0 = never. */
+  expireMinutes: number;
+}>;
 
 /** Prices and stock refresh this often while the screen is visible. */
 const POLL_MS = 15_000;
+
+/** A cart left untouched this long is emptied for the next customer. */
+const IDLE_RESET_MS = 90_000;
 
 const GRID = "grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-3";
 
@@ -26,7 +36,7 @@ const GRID = "grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-3";
  * They pay at the cashier, who completes it on the Pesanan page. The server reprices the
  * order and checks stock at checkout; the cart only previews.
  */
-export default function KioskIndex({ products, taxRate, lowStock }: Props) {
+export default function KioskIndex({ products, taxRate, lowStock, expireMinutes }: Props) {
   const lines = useCart();
   const [category, setCategory] = useState<string>("all");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("tunai");
@@ -73,6 +83,17 @@ export default function KioskIndex({ products, taxRate, lowStock }: Props) {
     setPlaced(null);
     setCategory("all");
   }, []);
+
+  // A customer walked away mid-order: start fresh for the next one.
+  const resetAbandoned = useCallback(() => {
+    cart.clear();
+    setCategory("all");
+  }, []);
+  useIdle({
+    timeoutMs: IDLE_RESET_MS,
+    onIdle: resetAbandoned,
+    enabled: (lines.length > 0 || category !== "all") && !processing && placed === null,
+  });
 
   return (
     <>
@@ -138,7 +159,7 @@ export default function KioskIndex({ products, taxRate, lowStock }: Props) {
         </aside>
       </div>
 
-      <OrderPlacedDialog order={placed} onClose={closePlaced} />
+      <OrderPlacedDialog order={placed} expireMinutes={expireMinutes} onClose={closePlaced} />
     </>
   );
 }

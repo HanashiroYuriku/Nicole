@@ -3,8 +3,11 @@
 namespace Database\Seeders;
 
 use App\Enums\ProductCategory;
+use App\Enums\StockMovementType;
 use App\Models\Product;
+use App\Services\StockService;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Sample catalog for the Seleniasync store, so the kiosk has something to sell.
@@ -31,10 +34,17 @@ class ProductSeeder extends Seeder
         ];
 
         foreach ($products as [$sku, $name, $category, $price, $stock]) {
-            Product::firstOrCreate(
-                ['sku' => $sku],
-                ['name' => $name, 'category' => $category, 'price' => $price, 'stock' => $stock],
-            );
+            DB::transaction(function () use ($sku, $name, $category, $price, $stock) {
+                $product = Product::firstOrCreate(
+                    ['sku' => $sku],
+                    ['name' => $name, 'category' => $category, 'price' => $price, 'stock' => $stock === null ? null : 0],
+                );
+
+                // Opening stock through the ledger, like CreateProduct does.
+                if ($product->wasRecentlyCreated && $stock > 0) {
+                    StockService::move($product, $stock, StockMovementType::Awal, note: 'Data contoh');
+                }
+            });
         }
     }
 }

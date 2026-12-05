@@ -97,7 +97,7 @@ class UserController extends Controller
         $summary = $list->describe(
             ['role' => 'Peran', 'status' => 'Status'],
             [
-                'role' => array_combine(UserRole::values(), array_map(fn (UserRole $role) => $role->label(), UserRole::cases())),
+                'role' => UserRole::labels(),
                 'status' => ['active' => 'Aktif', 'inactive' => 'Nonaktif'],
             ],
             'Dibuat',

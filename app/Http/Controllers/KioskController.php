@@ -29,6 +29,7 @@ class KioskController extends Controller
             'products' => fn () => $products->catalog(),
             'taxRate' => (float) config('starter.order_tax_rate'),
             'lowStock' => ProductQueryService::LOW_STOCK,
+            'expireMinutes' => (int) config('starter.order_expire_minutes'),
         ]);
     }
 

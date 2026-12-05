@@ -19,8 +19,9 @@ Route::get('/keep-alive', KeepAliveController::class)
     ->middleware('throttle:30,1')
     ->name('keep-alive');
 
-// Public kiosk screens: customers use them without signing in.
-Route::prefix('kiosk')->name('kiosk.')->group(function () {
+// Public kiosk screens: customers use them without signing in. `kiosk` limits them to
+// KIOSK_ALLOWED_IPS when set.
+Route::prefix('kiosk')->name('kiosk.')->middleware('kiosk')->group(function () {
     Route::get('/', [KioskController::class, 'index'])->name('index');
     Route::post('/orders', [KioskController::class, 'store'])
         ->middleware('throttle:20,1')
@@ -64,6 +65,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         // Updates with an image upload arrive as POST + _method=PUT (multipart).
         Route::resource('products', ProductController::class)->except(['show', 'destroy']);
         Route::patch('/products/{product}/toggle-active', [ProductController::class, 'toggleActive'])->name('products.toggle-active');
+        Route::post('/products/{product}/stock', [ProductController::class, 'adjustStock'])->name('products.stock');
 
         Route::get('/users/export/{format}', [UserController::class, 'export'])
             ->whereIn('format', TableExport::FORMATS)

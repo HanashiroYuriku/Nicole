@@ -154,11 +154,31 @@ export interface OrderRow {
   /** Fraction, 0.11 = 11%. */
   tax_rate: number;
   total: number;
+  /** Cash handed over (= total for non-cash); null until completed. */
+  paid_amount: number | null;
+  change_amount: number | null;
   /** Name of the cashier who completed or cancelled it. */
   handler: string | null;
   handled_at: string | null;
   created_at: string;
   items: OrderItemRow[];
+}
+
+/** Mirrors App\Enums\StockMovementType. */
+export type StockMovementType = "awal" | "penjualan" | "batal" | "penyesuaian";
+
+/** One line of a product's stock history (ProductQueryService::movements). */
+export interface StockMovementRow {
+  id: number;
+  type: StockMovementType;
+  /** Signed: + in, - out. */
+  quantity: number;
+  stock_after: number;
+  note: string | null;
+  order_number: string | null;
+  /** Who did it; null for kiosk sales and automatic cancellations. */
+  user: string | null;
+  created_at: string;
 }
 
 /** Flashed once after a kiosk checkout. */

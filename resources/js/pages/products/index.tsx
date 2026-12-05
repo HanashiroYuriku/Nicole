@@ -4,10 +4,9 @@ import type { ColumnDef } from "@tanstack/react-table";
 import {
   EyeIcon,
   EyeOffIcon,
-  FileSpreadsheetIcon,
-  FileTextIcon,
   ImageIcon,
   MoreHorizontalIcon,
+  PackagePlusIcon,
   PencilIcon,
   PlusIcon,
 } from "lucide-react";
@@ -19,7 +18,8 @@ import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { useDataTable } from "@/components/data-table/use-data-table";
 import { useTableQuery } from "@/components/data-table/use-table-query";
 import { DateRangeFilter } from "@/components/date-range-filter";
-import { DownloadButton } from "@/components/download-button";
+import { ExportButtons } from "@/components/export-buttons";
+import { AdjustStockDialog } from "@/components/products/adjust-stock-dialog";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -56,6 +56,7 @@ const STOCK_OPTIONS = [
 /** The kiosk's catalog. Same pattern as pages/users/index.tsx. */
 export default function ProductIndex({ products, filters, lowStock }: Props) {
   const [toggling, setToggling] = useState<ProductRow | null>(null);
+  const [adjusting, setAdjusting] = useState<ProductRow | null>(null);
 
   const state = useTableQuery({
     filters,
@@ -155,6 +156,12 @@ export default function ProductIndex({ products, filters, lowStock }: Props) {
                   <PencilIcon aria-hidden />
                   Ubah
                 </DropdownMenuItem>
+                {product.stock !== null ? (
+                  <DropdownMenuItem onSelect={() => setAdjusting(product)}>
+                    <PackagePlusIcon aria-hidden />
+                    Sesuaikan stok
+                  </DropdownMenuItem>
+                ) : null}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   variant={product.is_active ? "destructive" : "default"}
@@ -215,23 +222,12 @@ export default function ProductIndex({ products, filters, lowStock }: Props) {
               />
             }
           >
-            <DownloadButton
-              href={route("products.export", { format: "xlsx" })}
-              params={state.query}
-              icon={FileSpreadsheetIcon}
-            >
-              Excel
-            </DownloadButton>
-            <DownloadButton
-              href={route("products.export", { format: "pdf" })}
-              params={state.query}
-              icon={FileTextIcon}
-            >
-              PDF
-            </DownloadButton>
+            <ExportButtons routeName="products.export" params={state.query} />
           </DataTableToolbar>
         }
       />
+
+      <AdjustStockDialog product={adjusting} onClose={() => setAdjusting(null)} />
 
       <ConfirmDialog
         open={toggling !== null}

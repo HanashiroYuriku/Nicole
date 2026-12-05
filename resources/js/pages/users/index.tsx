@@ -2,8 +2,6 @@ import { useMemo, useState } from "react";
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
-  FileSpreadsheetIcon,
-  FileTextIcon,
   KeyRoundIcon,
   MoreHorizontalIcon,
   PencilIcon,
@@ -20,7 +18,7 @@ import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { useDataTable } from "@/components/data-table/use-data-table";
 import { useTableQuery } from "@/components/data-table/use-table-query";
 import { DateRangeFilter } from "@/components/date-range-filter";
-import { DownloadButton } from "@/components/download-button";
+import { ExportButtons } from "@/components/export-buttons";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -201,20 +199,7 @@ export default function UserIndex({ users, filters }: Props) {
               />
             }
           >
-            <DownloadButton
-              href={route("users.export", { format: "xlsx" })}
-              params={state.query}
-              icon={FileSpreadsheetIcon}
-            >
-              Excel
-            </DownloadButton>
-            <DownloadButton
-              href={route("users.export", { format: "pdf" })}
-              params={state.query}
-              icon={FileTextIcon}
-            >
-              PDF
-            </DownloadButton>
+            <ExportButtons routeName="users.export" params={state.query} />
           </DataTableToolbar>
         }
       />

@@ -4,8 +4,10 @@ namespace App\Actions\Orders;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
+use App\Enums\StockMovementType;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\StockService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -69,7 +71,7 @@ class PlaceOrder
 
             foreach ($products as $product) {
                 if ($product->tracksStock()) {
-                    $product->decrement('stock', $quantities[$product->id]);
+                    StockService::move($product, -$quantities[$product->id], StockMovementType::Penjualan, $order);
                 }
             }
 

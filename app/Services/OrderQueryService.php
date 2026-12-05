@@ -76,6 +76,8 @@ class OrderQueryService
             'tax' => $order->tax,
             'tax_rate' => (float) $order->tax_rate,
             'total' => $order->total,
+            'paid_amount' => $order->paid_amount,
+            'change_amount' => $order->change_amount,
             'handler' => $order->handler?->name,
             'handled_at' => $order->handled_at?->toIso8601String(),
             'created_at' => $order->created_at->toIso8601String(),
@@ -90,17 +92,20 @@ class OrderQueryService
     }
 
     /**
-     * Today's numbers for the dashboard. "Penjualan" counts completed orders only.
+     * Today's numbers for the dashboard. A sale counts on the day it was paid
+     * (handled_at), not the day it was ordered.
      *
      * @return array{sales_total: int, sales_count: int, open_count: int}
      */
     public function today(): array
     {
-        $today = Order::query()->where('created_at', '>=', now()->startOfDay());
+        $paidToday = Order::query()
+            ->where('status', OrderStatus::Selesai)
+            ->where('handled_at', '>=', now()->startOfDay());
 
         return [
-            'sales_total' => (int) (clone $today)->where('status', OrderStatus::Selesai)->sum('total'),
-            'sales_count' => (clone $today)->where('status', OrderStatus::Selesai)->count(),
+            'sales_total' => (int) (clone $paidToday)->sum('total'),
+            'sales_count' => (clone $paidToday)->count(),
             // Open orders from earlier days still wait at the counter, so no date limit.
             'open_count' => Order::query()->where('status', OrderStatus::Baru)->count(),
         ];

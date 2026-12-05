@@ -18,8 +18,10 @@ export const ACTIVITY_LABELS: Record<string, string> = {
   "product.activated": "Aktifkan produk",
   "product.deactivated": "Nonaktifkan produk",
   "product.exported": "Ekspor produk",
+  "product.stock_adjusted": "Sesuaikan stok",
   "order.completed": "Selesaikan pesanan",
   "order.cancelled": "Batalkan pesanan",
+  "order.expired": "Pesanan batal otomatis",
   "order.exported": "Ekspor pesanan",
 };
 

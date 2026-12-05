@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -134,6 +135,21 @@ class KioskOrderTest extends TestCase
             'lines' => [['product_id' => $product->id, 'quantity' => 0], ['product_id' => 999, 'quantity' => 1]],
             'payment_method' => 'bitcoin',
         ])->assertSessionHasErrors(['lines.0.quantity', 'lines.1.product_id', 'payment_method']);
+    }
+
+    public function test_the_kiosk_can_be_limited_to_the_store_network(): void
+    {
+        config(['starter.kiosk_allowed_ips' => '192.168.1.0/24, 10.0.0.5']);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->get('/kiosk')->assertForbidden();
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->post('/kiosk/orders', [])->assertForbidden();
+        $this->withServerVariables(['REMOTE_ADDR' => '192.168.1.40'])->get('/kiosk')->assertOk();
+
+        // Staff can always open it, from anywhere.
+        $this->actingAs(User::factory()->create())
+            ->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])
+            ->get('/kiosk')
+            ->assertOk();
     }
 
     public function test_the_receipt_link_must_be_signed(): void

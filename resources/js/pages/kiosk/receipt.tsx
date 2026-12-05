@@ -95,7 +95,14 @@ export default function Receipt({ order, store, backUrl }: Props) {
             </>
           ) : null}
           <ReceiptRow label="TOTAL" value={rupiah(order.total)} strong />
-          <ReceiptRow label="Bayar" value={PAYMENT_LABELS[order.payment_method]} />
+          {order.payment_method === "tunai" && order.paid_amount !== null ? (
+            <>
+              <ReceiptRow label="Tunai" value={rupiah(order.paid_amount)} />
+              <ReceiptRow label="Kembali" value={rupiah(order.change_amount ?? 0)} />
+            </>
+          ) : (
+            <ReceiptRow label="Bayar" value={PAYMENT_LABELS[order.payment_method]} />
+          )}
           <ReceiptDivider />
           <p className="receipt-center">
             {order.status === "baru"

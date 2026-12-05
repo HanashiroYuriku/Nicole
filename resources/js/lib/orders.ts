@@ -1,4 +1,4 @@
-import type { OrderStatus, PaymentMethod, ProductCategory } from "@/types";
+import type { OrderStatus, PaymentMethod, ProductCategory, StockMovementType } from "@/types";
 
 /**
  * Display names of the product and order enums (App\Enums\ProductCategory, OrderStatus,
@@ -21,6 +21,13 @@ export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   tunai: "Tunai",
   qris: "QRIS",
   kartu: "Kartu",
+};
+
+export const STOCK_MOVEMENT_LABELS: Record<StockMovementType, string> = {
+  awal: "Stok awal",
+  penjualan: "Penjualan",
+  batal: "Pesanan batal",
+  penyesuaian: "Penyesuaian",
 };
 
 function options<T extends string>(labels: Record<T, string>) {
