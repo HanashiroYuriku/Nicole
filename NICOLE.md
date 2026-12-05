@@ -19,8 +19,8 @@ Template ini nanti dipakai untuk membangun aplikasi kiosk koperasi.
 - Bahasa: balas dan tulis UI dalam **Bahasa Indonesia**. Tidak ada i18n.
 - Kerja **bertahap**, berhenti untuk review di akhir tiap tahap (lihat Status).
 - Pragmatis, hindari over-engineering. Tidak ada chart (Recharts/ChartCard sengaja dibuang).
-- **Commit:** prefix `feat|fix|docs|del|chore|refactor|style|test|perf|build|ci`, subjek bahasa
-  Indonesia (`fix(kiosk): ...`). **Jangan pernah menambah `Co-Authored-By`** atau atribusi AI.
+- **Commit:** prefix `feat|fix|docs|del|chore|refactor|style|test|perf|build|ci`, pesan commit dalam
+  **bahasa Inggris** (`fix(kiosk): hide exit button ...`). **Jangan pernah menambah `Co-Authored-By`** atau atribusi AI.
 - **Nama contoh:** orang hanya *Hanashiro Yuriku*, *Yuriku*, atau *Riku*. Organisasi, perusahaan,
   atau toko: *Seleniasync*. Contoh seeder: admin `Hanashiro Yuriku` / `yuriku`, kasir `Riku` / `riku`.
 - Login memakai **username** (bukan email). Role: `admin`, `kasir`.
