@@ -47,7 +47,7 @@ Versi PHP server klien masih ditanyakan (L13 butuh 8.3+).
 
 ## Cara menambah modul baru (contoh acuan: Users; Products untuk upload gambar)
 
-1. Migrasi + model. Enum untuk kolom status/jenis.
+1. Migrasi + model. Enum untuk kolom status/jenis. Perbarui ERD dan tabel di bagian **Database** README.
 2. `app/Http/Requests/<Modul>/*Request.php` (validasi + normalisasi di `prepareForValidation`).
 3. `app/Actions/<Modul>/*.php`: satu kelas per aksi, `DB::transaction()` +
    `ActivityLogService::log('<modul>.<aksi>', $model, $old, $new, 'Keterangan')`.

@@ -99,6 +99,132 @@ lib/                    utils, session-guard (flash + 419), csrf, url, visit
 types/                  User, PageProps, PaginatedData<T>, FlashMessage, FilterParams
 ```
 
+## Database
+
+Skema ditulis sebagai **migrasi Laravel** di `database/migrations/` (code first): migrasi adalah
+satu-satunya sumber kebenaran, jadi perubahan tabel selalu lewat file migrasi baru, bukan diubah
+langsung di phpMyAdmin. Uang disimpan sebagai **integer rupiah** (tanpa desimal). Kolom status/jenis
+berupa string yang nilainya dijaga enum PHP di `app/Enums/`.
+
+### ERD
+
+```mermaid
+erDiagram
+    users ||--o{ orders : "menangani (handled_by)"
+    users ||--o{ stock_movements : "mencatat"
+    users ||--o{ activity_logs : "melakukan"
+    users ||--o{ sessions : "login"
+    products ||--o{ order_items : "dipesan"
+    products ||--o{ stock_movements : "riwayat stok"
+    orders ||--|{ order_items : "berisi"
+    orders ||--o{ stock_movements : "penjualan / batal"
+
+    users {
+        bigint id PK
+        string name
+        string username UK "huruf kecil"
+        string password
+        string role "admin | kasir"
+        boolean is_active
+        timestamp last_login_at
+        string remember_token
+        timestamps created_updated
+    }
+    products {
+        bigint id PK
+        string sku UK "mis. MKN-001"
+        string name
+        string category "makanan | minuman | merchandise | jasa"
+        int price "rupiah"
+        int stock "NULL = stok tidak dihitung"
+        boolean is_active "tampil di kiosk"
+        string image_path
+        timestamps created_updated
+    }
+    orders {
+        bigint id PK
+        string number UK "Ymd-NNNN"
+        string status "baru | selesai | batal"
+        string payment_method "tunai | qris | kartu"
+        int item_count
+        int subtotal
+        int tax
+        int total
+        int paid_amount "tunai: uang diterima"
+        int change_amount "kembalian"
+        decimal tax_rate "salinan saat dipesan"
+        bigint handled_by FK "kasir, NULL = batal otomatis"
+        timestamp handled_at
+        timestamps created_updated
+    }
+    order_items {
+        bigint id PK
+        bigint order_id FK
+        bigint product_id FK
+        string name "salinan saat dipesan"
+        int price "salinan saat dipesan"
+        int quantity
+        int line_total
+    }
+    stock_movements {
+        bigint id PK
+        bigint product_id FK
+        string type "awal | penjualan | batal | penyesuaian"
+        int quantity "+ masuk, - keluar"
+        int stock_after "saldo setelah perubahan"
+        bigint order_id FK "nullable"
+        bigint user_id FK "nullable, NULL = kiosk/sistem"
+        string note
+        timestamp created_at
+    }
+    activity_logs {
+        bigint id PK
+        bigint user_id FK "nullable"
+        string action "mis. product.created"
+        string subject_type "model yang diubah"
+        bigint subject_id
+        string description
+        json properties "old/new (hanya yang berubah)"
+        string ip_address
+        timestamp created_at
+    }
+    sessions {
+        string id PK
+        bigint user_id "nullable"
+        string ip_address
+        text user_agent
+        longtext payload
+        int last_activity
+    }
+```
+
+### Tabel
+
+| Tabel | Isi | Catatan penting |
+| --- | --- | --- |
+| `users` | Akun staf (admin, kasir) | Tidak pernah dihapus, cukup `is_active = false` (riwayat menunjuk ke user) |
+| `products` | Katalog kiosk | `stock` = saldo saat ini; `NULL` untuk jasa/produk yang stoknya tidak dihitung |
+| `orders` | Pesanan dari kiosk | Status `baru` menahan stok sampai `selesai`/`batal`; tanpa kasir = batal otomatis |
+| `order_items` | Baris pesanan | Menyimpan **salinan** nama dan harga, jadi pesanan lama tidak berubah saat produk diedit |
+| `stock_movements` | Riwayat (ledger) stok | Hanya ditambah, tidak pernah diubah. `SUM(quantity)` per produk = `products.stock` |
+| `activity_logs` | Log aktivitas | Siapa, kapan, dari IP mana, dan perubahan datanya |
+| `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` | Tabel bawaan Laravel | Driver `database` (cPanel tanpa Redis) |
+
+### Aturan stok
+
+`products.stock` adalah saldo yang diperbarui **dalam transaksi yang sama** dengan baris baru di
+`stock_movements`, lewat satu jalur saja: `StockService::move()` (baris produk dikunci
+`FOR UPDATE`). Tidak ada sinkronisasi berkala, jadi saldo tidak pernah tertinggal, dan halaman
+tidak pernah menjumlahkan seluruh riwayat (indeks `(product_id, id)` untuk riwayat terbaru).
+`php artisan stock:check` membandingkan saldo dengan total riwayat sebagai jaring pengaman.
+
+| Kejadian | `type` | `quantity` |
+| --- | --- | --- |
+| Produk dibuat / hitung stok dinyalakan | `awal` | + stok awal |
+| Checkout kiosk | `penjualan` | − jumlah dipesan |
+| Pesanan dibatalkan kasir atau kedaluwarsa | `batal` | + jumlah dikembalikan |
+| Barang masuk, rusak, selisih opname | `penyesuaian` | + atau −, keterangan wajib |
+
 ## Aturan penting
 
 - **Unduhan file** (Excel, PDF, halaman print) selalu lewat `<DownloadButton>` atau
