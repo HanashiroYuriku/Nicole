@@ -25,7 +25,7 @@ Susunan akhirnya:
 
 Di cPanel buka **Select PHP Version** (atau **MultiPHP Manager**):
 
-- Versi PHP **8.2 atau lebih baru**.
+- Versi PHP **8.3 atau lebih baru** (Laravel 13). Pilih 8.3 atau 8.4.
 - Ekstensi aktif: `ctype`, `curl`, `dom`, `fileinfo`, `filter`, `gd`, `iconv`, `mbstring`,
   `openssl`, `pdo_mysql`, `session`, `simplexml`, `tokenizer`, `xml`, `xmlreader`,
   `xmlwriter`, `zip`. Hampir semuanya aktif secara default. `gd` dan `zip` dipakai ekspor
@@ -43,7 +43,7 @@ composer release
 Hasilnya `release/nicole-<tanggal>-<commit>.zip`, berisi:
 
 - kode dari commit terakhir;
-- `vendor/` tanpa paket dev (sudah dikunci untuk PHP 8.2);
+- `vendor/` tanpa paket dev (sudah dikunci untuk PHP 8.3);
 - `public/build/` hasil `npm run build`.
 
 ZIP **tidak** berisi `.env`, test, sumber frontend, `node_modules`, atau `public/hot`.
@@ -221,7 +221,7 @@ tidak mengizinkan proses yang berjalan terus.
 | Login selalu error 419 / "Sesi berakhir" | `SESSION_SECURE_COOKIE=true` padahal situs dibuka lewat http, atau `SESSION_DOMAIN` salah (biarkan `null`). |
 | Peringatan *mixed content*, aset gagal dimuat di https | `FORCE_HTTPS` mati di production; hapus barisnya atau set `true`, lalu `php artisan optimize`. |
 | Perubahan `.env` tidak berpengaruh | Konfigurasi di-cache: jalankan `php artisan optimize`. |
-| Error *Composer detected issues in your platform* | PHP di server di bawah 8.2. Naikkan di **Select PHP Version**. |
+| Error *Composer detected issues in your platform* | PHP di server di bawah 8.3. Naikkan di **Select PHP Version**. |
 | Ekspor Excel/PDF gagal | Ekstensi `zip` atau `gd` belum aktif. |
 
 ## Cadangan

@@ -118,7 +118,7 @@ unlink($archive);
 
 copyTree("{$root}/public/build", "{$app}/public/build");
 
-// 3. Production dependencies, resolved from composer.lock (locked to PHP 8.2).
+// 3. Production dependencies, resolved from composer.lock (locked to PHP 8.3).
 step('composer install --no-dev');
 $composer = getenv('COMPOSER_BINARY')
     ? escapeshellarg(PHP_BINARY).' '.escapeshellarg(getenv('COMPOSER_BINARY'))

@@ -5,7 +5,7 @@ Perbarui bagian **Status** dan **Langkah berikutnya** setiap kali satu tahap sel
 
 ## Apa ini
 
-Starter template **Laravel 12 + Inertia.js v3 (CSR, tanpa SSR) + React 19 + TypeScript + MySQL**
+Starter template **Laravel 13 + Inertia.js v3 (CSR, tanpa SSR) + React 19 + TypeScript + MySQL**
 yang siap deploy di shared hosting **cPanel** (tanpa Node.js, Redis, atau WebSocket di server).
 UI diadaptasi dari template Next.js milik user: **Sandrone** (`D:\Project\Template\Sandrone\sandrone`).
 Template ini nanti dipakai untuk membangun aplikasi kiosk koperasi.
@@ -63,7 +63,7 @@ modul dengan langkah di bawah. Deploy: `DEPLOYMENT_CPANEL.md`.
 - PHP: `C:\laragon\bin\php\php-8.3.37-Win32-vs16-x64\php.exe` (ekstensi `zip` sudah diaktifkan).
 - Composer: `php C:\laragon\bin\composer\composer.phar`. MySQL 8.4 root tanpa password, DB `nicole`.
 - Jika `php`/`composer` tidak ada di PATH shell, pakai path lengkap di atas.
-- `composer.json` mengunci `config.platform.php = 8.2.0` supaya lock tetap kompatibel dengan server PHP 8.2.
+- `composer.json` mengunci `config.platform.php = 8.3.0` supaya lock tetap kompatibel dengan server PHP 8.3.
 - Proyek di `D:\Project\Template\Nicole` (bukan `C:\laragon\www`): jalankan `composer dev`, buka `http://localhost:8000`.
 
 ## Perintah
@@ -81,11 +81,14 @@ Verifikasi sebelum menyatakan selesai: `npm run typecheck`, `npm run build`, `ph
 
 ## Versi terkunci (dicek di npm/Packagist 2026-12-05)
 
-Laravel ^12 (PHP ^8.2), inertia-laravel ^3.8, ziggy ^2.7, `@inertiajs/react` ^3.11, React 19.3,
-Vite 8 (rolldown), laravel-vite-plugin ^3.2, Tailwind 4.3, TypeScript ~6.0.
-Semua paket juga mendukung Laravel 13. Laravel 13 butuh PHP 8.3; upgrade = ubah constraint.
-Ekspor: maatwebsite/excel ^3.1 (3.1.70, PhpSpreadsheet 1.30; bukan 4.x / openspout 4+ yang butuh
-PHP 8.3) dan barryvdh/laravel-dompdf ^3.1 (3.1.2). Server butuh ekstensi `gd`, `zip`, `xml`.
+Laravel ^13 (13.45, PHP ^8.3), tinker ^3, phpunit ^12.5, inertia-laravel ^3.8, ziggy ^2.7,
+`@inertiajs/react` ^3.11, React 19.3, Vite 8 (rolldown), laravel-vite-plugin ^3.2, Tailwind 4.3,
+TypeScript ~6.0. Naik dari Laravel 12 pada 2026-12-05 (klien memakai cPanel sendiri; PHP 8.3+ sedang
+dikonfirmasi). Jika server ternyata hanya PHP 8.2: revert commit upgrade Laravel 13.
+Ekspor: maatwebsite/excel ^3.1 (3.1.70, PhpSpreadsheet 1.30; 3.1 sudah mendukung Laravel 13, versi
+4.x punya API berbeda) dan barryvdh/laravel-dompdf ^3.1 (3.1.2). Server butuh ekstensi `gd`, `zip`, `xml`.
+Laravel 13: sesi diserialisasi JSON (`session.serialization`), cache tidak meng-unserialize objek
+(`cache.serializable_classes=false`): jangan simpan objek PHP di sesi/cache, simpan array atau id.
 
 ## Peta kode
 

@@ -32,14 +32,14 @@ data table, dan layout. Cocok untuk aplikasi admin, POS/kasir, dan kiosk layar s
 
 | Lapisan | Versi |
 | --- | --- |
-| PHP | ^8.2 (Laravel 12). Semua paket juga mendukung Laravel 13 / PHP 8.3+ |
-| Backend | Laravel ^12, `inertiajs/inertia-laravel` ^3.8, `tightenco/ziggy` ^2.7 |
+| PHP | ^8.3 (Laravel 13) |
+| Backend | Laravel ^13, `inertiajs/inertia-laravel` ^3.8, `tightenco/ziggy` ^2.7 |
 | Frontend | React 19, TypeScript 6 (`strict`), Vite 8, Tailwind CSS 4, `@inertiajs/react` ^3.11 |
 | Database | MySQL / MariaDB. Session, cache, dan queue memakai driver `database` |
 
 ## Setup lokal
 
-Butuh PHP 8.2+ (ekstensi `zip`, `gd`, `fileinfo`, `xml`, `mbstring`, `pdo_mysql`, `bcmath`),
+Butuh PHP 8.3+ (ekstensi `zip`, `gd`, `fileinfo`, `xml`, `mbstring`, `pdo_mysql`, `bcmath`),
 Composer, MySQL, dan Node.js 20.19+. Di Windows, Laragon sudah menyediakan semuanya.
 
 ```bash
