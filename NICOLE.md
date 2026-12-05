@@ -33,7 +33,7 @@ Template ini nanti dipakai untuk membangun aplikasi kiosk koperasi.
 | 2 | Core setup, adaptasi UI, 3 layout, hooks, pengaman 419/HTTPS/versi aset | **Selesai**, diverifikasi (tsc, build, 13 feature test, render di browser) |
 | 3 | Auth username + `is_active`, RBAC, CRUD User (blueprint), Activity Log, ekspor Excel/PDF | **Selesai**, diverifikasi (tsc, build, 36 feature test, alur login → CRUD → ekspor di browser) |
 | 4 | Verifikasi akhir + `DEPLOYMENT_CPANEL.md` + `composer release` | **Selesai**, diverifikasi (ZIP rilis diekstrak ke susunan `nicole/` + `public_html/`, production + `optimize`, login → daftar → ekspor di browser) |
-| 5 | Contoh Produk + kiosk pemesanan + antrean Pesanan kasir + struk + KPI dasbor | **Selesai**, menunggu review (tsc, build, 55 feature test, alur kiosk → struk → kasir selesai, stok habis, upload gambar di browser) |
+| 5 | Contoh Produk + kiosk pemesanan + antrean Pesanan kasir + struk + KPI dasbor | **Selesai**, menunggu review (tsc, build, 62 feature test, alur kiosk → struk → kasir selesai, stok habis, upload gambar di browser). Lanjutan: ledger stok, batal otomatis, batas IP kiosk, reset kiosk idle, kembalian tunai, bunyi pesanan baru, resize gambar, DRY enum/ekspor |
 
 Akun seeder (`php artisan migrate --seed`): admin `yuriku` dan kasir `riku`, kata sandi `password`.
 Di luar production seeder juga membuat 12 produk contoh (`ProductSeeder`, `firstOrCreate` per SKU).
@@ -126,18 +126,27 @@ app/Actions/Users/*                            Create/Update/ResetUserPassword/T
 app/Exports/TableExport.php                    dasar ekspor xlsx+pdf (view exports/table.blade.php), PDF maks 1000 baris
 routes/web.php                                 publik: kiosk (+ POST orders throttle, struk signed), keep-alive; guest: login; auth+active: dasbor, profil, orders; role:admin: products, users, activity-logs
 lang/id/*.php                                  validation, auth, pagination (Bahasa Indonesia)
-app/Enums/{ProductCategory,OrderStatus,PaymentMethod}.php  FE: lib/orders.ts (label, opsi, computeTotals)
-app/Models/{Product,Order,OrderItem}.php       uang = integer rupiah; order_items menyimpan salinan nama+harga
-app/Actions/Products/*                         Create/Update (gambar di disk public `products/`, file lama dihapus setelah simpan), ToggleProductActive
+app/Enums/Concerns/HasLabels.php               values()/labels() untuk semua enum (cukup tulis label())
+app/Enums/{ProductCategory,OrderStatus,PaymentMethod,StockMovementType}.php  FE: lib/orders.ts (label, opsi, computeTotals)
+app/Models/{Product,Order,OrderItem,StockMovement}.php  uang = integer rupiah; order_items menyimpan salinan nama+harga
+app/Models/Concerns/LocksRow.php               $model->lockRow(): SELECT ... FOR UPDATE + refresh atribut
+app/Services/StockService.php                  SATU-SATUNYA jalur ubah stok: move() tulis stock_movements + saldo products.stock dalam transaksi pemanggil
+app/Actions/Products/*                         Create (stok awal = mutasi 'awal'), Update (stok tidak bisa diedit, hanya nyala/mati hitung stok), AdjustStock (+/- dengan keterangan), ToggleProductActive
+app/Support/ImageResizer.php                   gambar upload diperkecil maks 800 px + WebP (GD), EXIF dibuang
 app/Actions/Orders/PlaceOrder.php              checkout kiosk: lockForUpdate produk, cek aktif+stok, harga dari DB, pajak, nomor Ymd-NNNN
-app/Actions/Orders/{Complete,Cancel}Order.php  EnsureOrderOpen::lock (cegah dobel klik); batal = stok kembali
+app/Actions/Orders/{Complete,Cancel}Order.php  EnsureOrderOpen::lock (cegah dobel klik); selesai tunai = paid_amount/change_amount; batal = stok kembali; tanpa kasir = batal otomatis
+app/Console/Commands/{ExpireOrders,CheckStock}.php  orders:expire (dijadwalkan tiap menit di routes/console.php), stock:check (saldo vs SUM ledger)
+app/Http/Middleware/EnsureKioskAllowed.php     alias `kiosk`: KIOSK_ALLOWED_IPS (IP/CIDR), staf login selalu lolos
 app/Services/{Product,Order}QueryService.php   list + ekspor; ProductQueryService::catalog() untuk kiosk; OrderQueryService::today() untuk dasbor
 app/Http/Controllers/KioskController.php       index (products dipolling 15 dtk), store → Inertia::flash('order') → dialog, receipt (signed URL 30 menit)
 app/Http/Controllers/{Product,Order}Controller.php  products: admin; orders: semua peran (antrean kasir, polling 5 dtk)
-config/starter.php                             + store (nama/alamat/telp struk), order_tax_rate (ORDER_TAX_RATE, default 0)
-resources/js/components/kiosk/*                cart-store (sessionStorage + useSyncExternalStore, sync dengan katalog), product-tile, cart-panel, order-placed-dialog
+config/starter.php                             + store (nama/alamat/telp struk), order_tax_rate, order_expire_minutes (30), kiosk_allowed_ips
+resources/js/components/kiosk/*                cart-store (sessionStorage + useSyncExternalStore, sync dengan katalog), product-tile, cart-panel, order-placed-dialog; kiosk reset sendiri setelah 90 dtk idle (hooks/use-idle.ts)
+resources/js/components/orders/*               order-detail-dialog, complete-order-dialog (uang diterima + kembalian); halaman Pesanan berbunyi (lib/sound.ts) saat latestOrderId naik
+resources/js/components/products/*             product-form, adjust-stock-dialog; pages/products/edit.tsx menampilkan riwayat stok
+resources/js/components/export-buttons.tsx     tombol Excel + PDF untuk toolbar list
 resources/js/pages/kiosk/receipt.tsx           struk pesanan (dipakai kiosk dan halaman Pesanan); lebar kertas diingat per perangkat
-tests/Feature/*Test.php                        CoreSafeguards (14), Auth (10), UserManagement (12), ProductManagement (7), KioskOrder (6), OrderManagement (6)
+tests/Feature/*Test.php                        CoreSafeguards (14), Auth (10), UserManagement (12), ProductManagement (11), KioskOrder (7), OrderManagement (8)
 ```
 
 ## Konvensi
@@ -191,3 +200,10 @@ tests/Feature/*Test.php                        CoreSafeguards (14), Auth (10), U
   `KioskOrderTest::placedOrderFlash`).
 - Upload file saat update: `form.post` + `_method: "put"` + `forceFormData` (PHP tidak membaca
   multipart pada PUT).
+- Stok: jangan pernah `update(['stock' => ...])` atau `decrement` langsung; pakai
+  `StockService::move()` setelah `lockRow()`. Form produk sengaja tidak mengirim angka stok
+  (form yang dibuka sebelum ada penjualan akan menimpanya). Saldo di `products.stock` diperbarui
+  di transaksi yang sama dengan ledger, bukan disinkronkan berkala. `stock:check` = jaring pengaman.
+- Pesanan "baru" menahan stok sampai selesai/batal; `orders:expire` butuh cron `schedule:run`.
+- Migrasi Tahap 5 diubah langsung (template belum pernah dirilis). Setelah ada server sungguhan,
+  perubahan skema harus lewat migrasi baru.

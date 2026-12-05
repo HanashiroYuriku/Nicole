@@ -20,6 +20,8 @@ data table, dan layout. Cocok untuk aplikasi admin, POS/kasir, dan kiosk layar s
 - **Contoh kiosk pemesanan:** pelanggan memesan di kiosk tanpa login, kasir menerima pembayaran
   lalu menandai pesanan selesai atau membatalkannya (stok kembali). Harga, pajak, dan stok dihitung
   ulang di server dalam transaksi. Dilengkapi modul Produk (gambar, stok, ekspor) dan struk.
+- **Stok dengan riwayat:** setiap perubahan (stok awal, penjualan, batal, penyesuaian) tercatat
+  di `stock_movements`; pesanan yang tidak dibayar batal otomatis dan stoknya kembali.
 - **Tiga layout:** `AppLayout` (sidebar, header, palet perintah Ctrl+K, toast), `AuthLayout`,
   dan `KioskLayout` (layar penuh, target sentuh besar, sesi dijaga tetap hidup).
 - **Data table server-side:** pencarian, filter, rentang tanggal, sorting, dan paginasi tersimpan

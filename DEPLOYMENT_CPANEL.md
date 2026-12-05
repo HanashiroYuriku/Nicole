@@ -11,7 +11,8 @@ aplikasi `nicole`. Ganti sesuai milikmu.
 1. Di laptop: `composer release` menghasilkan satu file ZIP.
 2. Di cPanel: buat database, unggah lalu ekstrak ZIP, salin isi `nicole/public` ke `public_html`.
 3. Buat `.env`, jalankan migrasi dan cache (lewat Terminal cPanel atau Cron Job sekali jalan).
-4. Masuk dan ganti kata sandi akun bawaan.
+4. Pasang cron scheduler per menit (bagian *Cron dan antrean*).
+5. Masuk dan ganti kata sandi akun bawaan.
 
 Susunan akhirnya:
 
@@ -102,6 +103,8 @@ STORE_NAME="Seleniasync"       # dicetak di struk
 STORE_ADDRESS="Jl. Contoh No. 1, Kota"
 STORE_PHONE=0812-0000-0000
 ORDER_TAX_RATE=0               # 0.11 untuk PPN 11%; 0 = tanpa baris pajak
+ORDER_EXPIRE_MINUTES=30        # pesanan tak dibayar dibatalkan (butuh cron scheduler)
+KIOSK_ALLOWED_IPS=             # mis. 192.168.1.0/24; kosong = semua boleh
 ```
 
 `APP_KEY` dibuat di laptop dengan perintah berikut, lalu salin hasilnya (`base64:...`):
@@ -208,15 +211,32 @@ Default `MEDIA_SERVE_MODE=route`: file upload disajikan lewat `/media/...` sehin
 
 ## Cron dan antrean
 
-Saat ini tidak perlu cron: tidak ada job antrean atau jadwal. Kalau nanti modul baru memakai
-`schedule()` atau job antrean, tambahkan satu cron per menit:
+**Wajib:** satu cron per menit untuk scheduler. cPanel → **Cron Jobs** → *Once Per Minute*:
 
 ```bash
 cd /home/USER/nicole && /usr/local/bin/php artisan schedule:run >> /dev/null 2>&1
 ```
 
+Cron ini tetap dipasang (berbeda dengan cron sekali jalan di langkah 6). Saat ini isinya
+`orders:expire`: pesanan kiosk yang tidak dibayar dalam `ORDER_EXPIRE_MINUTES` menit (default 30)
+dibatalkan dan stoknya kembali. Tanpa cron ini, pesanan yang ditinggal pelanggan menahan stok
+sampai kasir membatalkannya sendiri.
+
 Untuk antrean, jadwalkan `queue:work --stop-when-empty` di `routes/console.php`. Shared hosting
 tidak mengizinkan proses yang berjalan terus.
+
+## Kiosk dan stok
+
+- **Batasi kiosk ke jaringan toko.** `/kiosk` bisa dipakai tanpa login. Kalau situs bisa diakses
+  dari internet, isi `KIOSK_ALLOWED_IPS` dengan IP publik toko atau rentang LAN (mis.
+  `192.168.1.0/24`) supaya orang luar tidak bisa membuat pesanan. Staf yang login tetap bisa
+  membuka kiosk dari mana saja.
+- **Cek konsistensi stok** (opsional, mis. lewat Terminal sebulan sekali):
+  `php artisan stock:check`. Perintah ini mencocokkan stok tiap produk dengan riwayat mutasinya.
+  Kalau ada yang tidak cocok (mis. stok pernah diubah langsung lewat phpMyAdmin), koreksi lewat
+  **Sesuaikan stok**, jangan edit database langsung.
+- Batas upload gambar produk 4 MB. Kalau `upload_max_filesize` PHP di server lebih kecil, naikkan
+  di cPanel → **MultiPHP INI Editor**.
 
 ## Masalah umum
 
