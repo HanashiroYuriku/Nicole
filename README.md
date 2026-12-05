@@ -7,11 +7,16 @@ Redis, atau WebSocket.
 UI diadaptasi dari template Sandrone (Next.js): design token, komponen shadcn/ui (`radix-nova`),
 data table, dan layout. Cocok untuk aplikasi admin, POS/kasir, dan kiosk layar sentuh.
 
-> **Status:** Tahap 2 dari 4 selesai (core setup dan adaptasi UI). Modul autentikasi, manajemen
-> user, activity log, ekspor, dan panduan deploy cPanel menyusul. Lihat [NICOLE.md](NICOLE.md).
+> **Status:** Tahap 3 dari 4 selesai (core, autentikasi, manajemen pengguna, log aktivitas,
+> ekspor). Panduan deploy cPanel menyusul. Lihat [NICOLE.md](NICOLE.md).
 
 ## Fitur
 
+- **Login dengan username**, peran `admin`/`kasir` (middleware `role:`), akun bisa
+  dinonaktifkan dan langsung keluar dari semua perangkat. Pesan validasi dalam Bahasa Indonesia.
+- **Modul Pengguna sebagai pola acuan:** FormRequest → Action (transaksi + log) → QueryService,
+  dipakai bersama oleh halaman daftar dan ekspor Excel/PDF.
+- **Log aktivitas:** siapa melakukan apa, kapan, dari IP mana, beserta perubahan datanya.
 - **Tiga layout:** `AppLayout` (sidebar, header, palet perintah Ctrl+K, toast), `AuthLayout`,
   dan `KioskLayout` (layar penuh, target sentuh besar, sesi dijaga tetap hidup).
 - **Data table server-side:** pencarian, filter, rentang tanggal, sorting, dan paginasi tersimpan
@@ -41,10 +46,17 @@ Composer, MySQL, dan Node.js 20.19+. Di Windows, Laragon sudah menyediakan semua
 composer install
 cp .env.example .env          # isi DB_DATABASE, DB_USERNAME, DB_PASSWORD
 php artisan key:generate
-php artisan migrate
+php artisan migrate --seed
 npm install
 composer dev                  # php artisan serve + vite, buka http://localhost:8000
 ```
+
+Akun contoh dari seeder (kata sandi `password`, segera ganti di server sungguhan):
+
+| Username | Nama | Peran |
+| --- | --- | --- |
+| `yuriku` | Hanashiro Yuriku | Admin |
+| `riku` | Riku | Kasir |
 
 ## Perintah
 

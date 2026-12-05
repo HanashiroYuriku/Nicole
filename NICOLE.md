@@ -31,30 +31,39 @@ Template ini nanti dipakai untuk membangun aplikasi kiosk koperasi.
 | --- | --- | --- |
 | 1 | Audit Sandrone, rencana, versi paket | Selesai |
 | 2 | Core setup, adaptasi UI, 3 layout, hooks, pengaman 419/HTTPS/versi aset | **Selesai**, diverifikasi (tsc, build, 13 feature test, render di browser) |
-| 3 | Auth username + `is_active`, RBAC, CRUD User (blueprint), Activity Log, ekspor Excel/PDF | Belum |
+| 3 | Auth username + `is_active`, RBAC, CRUD User (blueprint), Activity Log, ekspor Excel/PDF | **Selesai**, diverifikasi (tsc, build, 36 feature test, alur login → CRUD → ekspor di browser) |
 | 4 | Verifikasi akhir + `DEPLOYMENT_CPANEL.md` | Belum |
 
-## Langkah berikutnya (Tahap 3)
+Akun seeder (`php artisan migrate --seed`): admin `yuriku` dan kasir `riku`, kata sandi `password`.
 
-1. Migrasi `users`: hapus `email`/`email_verified_at`, tambah `username` (unik), `role` (string,
-   enum `App\Enums\UserRole`), `is_active` (bool, default true, index), `last_login_at`.
-2. `App\Enums\UserRole` (backed enum, `label()`), middleware `role:admin,...` dan `active`
-   (tolak login dan putuskan sesi berjalan jika `is_active=false`). Alias di `bootstrap/app.php`.
-3. Auth: `LoginController` + `LoginRequest` (rate limit), logout (POST, route `logout`),
-   `ProfileController` (edit nama), `PasswordController` (ubah kata sandi). Halaman `pages/auth/*`.
-   `nav-user.tsx` sudah memanggil route `logout` dan `profile.edit` (jika ada).
-4. Modul User (pola acuan semua modul): `UserController` tipis, `FormRequest` terpisah,
-   `app/Actions/Users/*` dengan `DB::transaction()`, `UserQueryService` (search `q`, filter
-   `role`/`status`, `date_from`/`date_to`, sort whitelist, paginate + `withQueryString`),
-   controller mengirim prop `filters` balik. Reset password + toggle aktif (soft-disable, tanpa hapus).
-   FE: `useTableQuery` + `useDataTable` + `DataTableToolbar` + `DateRangeFilter`.
-5. `activity_logs` + `ActivityLogService::log(action, model, old, new)`; halaman daftar log.
-6. Ekspor: `maatwebsite/excel` ^3.1 (xlsx) + `barryvdh/laravel-dompdf` ^3.1 (PDF), terhubung ke
-   filter aktif lewat `<DownloadButton params={state.query}>`.
-7. Tambah `lang/id/validation.php` (pesan validasi Indonesia), seeder admin + kasir.
-8. Lindungi `/dashboard` dengan `auth` + `active`. Kiosk pelanggan tetap publik (PRD).
-   Tambah menu Users/Activity Log di `config/navigation.ts` dengan `roles: ["admin"]`.
-9. Jalankan `composer types:routes` setelah menambah route.
+## Langkah berikutnya (Tahap 4)
+
+1. `DEPLOYMENT_CPANEL.md`: struktur folder (app di luar `public_html`, isi `public/` ke
+   `public_html`, ubah path di `index.php`), `.env` production, `composer install --no-dev`
+   (lokal lalu unggah `vendor/` jika tanpa SSH), `npm run build` lalu unggah `public/build/`,
+   `migrate --force --seed`, `config:cache`/`route:cache`/`view:cache`, cron `schedule:run`
+   (opsional), AutoSSL + `FORCE_HTTPS`, `MEDIA_SERVE_MODE`, izin folder `storage/`
+   dan `bootstrap/cache/`, ganti kata sandi akun seeder.
+2. Catatan server lokal LAN (PRD kiosk): `FORCE_HTTPS=false`, `SESSION_SECURE_COOKIE=false`.
+3. Verifikasi akhir: `composer install --no-dev` + `config:cache` + `route:cache` tetap jalan
+   (tidak ada closure route, tidak ada `env()` di luar config), README final.
+
+## Cara menambah modul baru (contoh acuan: Users)
+
+1. Migrasi + model. Enum untuk kolom status/jenis.
+2. `app/Http/Requests/<Modul>/*Request.php` (validasi + normalisasi di `prepareForValidation`).
+3. `app/Actions/<Modul>/*.php`: satu kelas per aksi, `DB::transaction()` +
+   `ActivityLogService::log('<modul>.<aksi>', $model, $old, $new, 'Keterangan')`.
+4. `app/Services/<Modul>QueryService.php`: `listQuery()` (`ListQuery::fromRequest` dengan
+   whitelist sort/filter) dan `query()`; dipakai halaman **dan** ekspor.
+5. Controller tipis: `index` mengirim `<items>` (paginate + `withQueryString` + `through`)
+   dan `filters` (`$list->toArray($page)`).
+6. Ekspor: kelas turunan `App\Exports\TableExport` (`title`, `headings`, `map`), route
+   `<modul>.export/{format}` dengan `whereIn('format', TableExport::FORMATS)`.
+7. Route di grup `auth` + `active` (+ `role:admin` bila perlu), lalu `composer types:routes`.
+8. FE: salin `pages/users/index.tsx` (useTableQuery + useDataTable + toolbar + DownloadButton),
+   tambah tipe di `types/index.d.ts`, menu di `config/navigation.ts` (`roles`), label aksi
+   di `lib/activity.ts`.
 
 ## Lingkungan lokal (Windows + Laragon)
 
@@ -81,7 +90,8 @@ Verifikasi sebelum menyatakan selesai: `npm run typecheck`, `npm run build`, `ph
 Laravel ^12 (PHP ^8.2), inertia-laravel ^3.8, ziggy ^2.7, `@inertiajs/react` ^3.11, React 19.3,
 Vite 8 (rolldown), laravel-vite-plugin ^3.2, Tailwind 4.3, TypeScript ~6.0.
 Semua paket juga mendukung Laravel 13. Laravel 13 butuh PHP 8.3; upgrade = ubah constraint.
-Ekspor (Tahap 3): maatwebsite/excel 3.1 (bukan 4.x / openspout 4+, keduanya butuh PHP 8.3).
+Ekspor: maatwebsite/excel ^3.1 (3.1.70, PhpSpreadsheet 1.30; bukan 4.x / openspout 4+ yang butuh
+PHP 8.3) dan barryvdh/laravel-dompdf ^3.1 (3.1.2). Server butuh ekstensi `gd`, `zip`, `xml`.
 
 ## Peta kode
 
@@ -101,8 +111,21 @@ resources/js/lib/session-guard.ts              toast flash, 419 fallback (reload
 resources/js/components/data-table/use-table-query.ts  state list di URL, router.get + only
 resources/js/hooks/use-polling.ts              router.reload({only}), jeda saat tab hidden
 resources/js/config/navigation.ts              menu (routeName + roles)
-resources/js/types/index.d.ts, global.d.ts     User, PageProps, PaginatedData<T>, FlashMessage, FilterParams
-tests/Feature/CoreSafeguardsTest.php           13 test pengaman Tahap 2
+resources/js/types/index.d.ts, global.d.ts     User, UserRow, ActivityLogRow, PageProps, PaginatedData<T>, FilterParams
+app/Enums/UserRole.php                         admin|kasir, label(), values(); FE: lib/roles.ts
+app/Http/Middleware/EnsureUserHasRole.php      alias `role:admin,kasir`
+app/Http/Middleware/EnsureUserIsActive.php     alias `active`: logout akun nonaktif di request berikutnya
+app/Http/Requests/Auth/LoginRequest.php        username (lowercase), rate limit 5x/menit per username+IP, cek is_active
+app/Http/Controllers/Auth/*                    LoginController (login/logout), ProfileController (nama + kata sandi)
+app/Support/ListQuery.php                      q/filter/date/sort/per_page dari request (whitelist), toArray()=prop filters, describe()
+app/Support/UserSessions.php                   revoke(): hapus sesi DB + rotasi remember_token
+app/Services/ActivityLogService.php            log(action, subject, old, new, desc): simpan diff saja, tanpa atribut hidden
+app/Services/UserQueryService.php              query list user (dipakai halaman + ekspor)
+app/Actions/Users/*                            Create/Update/ResetUserPassword/ToggleUserActive (transaction + log)
+app/Exports/TableExport.php                    dasar ekspor xlsx+pdf (view exports/table.blade.php), PDF maks 1000 baris
+routes/web.php                                 publik: kiosk, keep-alive; guest: login; auth+active: sisanya; role:admin: users, activity-logs
+lang/id/*.php                                  validation, auth, pagination (Bahasa Indonesia)
+tests/Feature/*Test.php                        CoreSafeguards (14), Auth (10), UserManagement (12)
 ```
 
 ## Konvensi
@@ -130,3 +153,12 @@ tests/Feature/CoreSafeguardsTest.php           13 test pengaman Tahap 2
 - `DownloadButton`: `href` jangan dihapus saat diklik (bisa membatalkan unduhan).
 - Halaman `error` tanpa layout/shared props (404 route tidak melewati middleware Inertia).
 - Kiosk tanpa login (pelanggan) menyembunyikan tombol keluar ke dasbor.
+- User tidak pernah dihapus (riwayat log menunjuk ke mereka): cukup dinonaktifkan. Admin tidak
+  bisa menurunkan peran atau menonaktifkan diri sendiri, jadi selalu ada minimal satu admin aktif.
+- `last_login_at` dan `remember_token` di-update lewat `->toBase()->update()` supaya `updated_at`
+  tidak berubah karena login.
+- dompdf: aktifkan `isFontSubsettingEnabled` (tanpa itu PDF 3 baris = 880 KB karena font DejaVu utuh).
+- Validasi aksi tanpa field (mis. "tidak dapat menonaktifkan akun sendiri") ditampilkan sebagai toast
+  oleh halaman (lihat `onConfirm` di `pages/users/index.tsx`).
+- Breadcrumb melewati segmen ID (`/users/5/edit` → "Pengguna / Ubah"); judul segmen di `SEGMENT_TITLES`.
+- Tulis file PHP dengan tool Write/Edit, bukan heredoc + sed: backslash namespace mudah rusak.
