@@ -1,17 +1,29 @@
-import { Head } from "@inertiajs/react";
+import { Head, Link } from "@inertiajs/react";
 import {
+  BanknoteIcon,
   CircleCheckIcon,
+  ClockIcon,
   CogIcon,
   DatabaseIcon,
+  ReceiptTextIcon,
   ServerIcon,
   TriangleExclamationPointIcon,
 } from "lucide-react";
+import { route } from "ziggy-js";
 
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard } from "@/components/shared/stat-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { usePolling } from "@/hooks/use-polling";
+import { formatCurrency, formatNumber } from "@/lib/utils";
 import type { PageProps } from "@/types";
+
+interface Today {
+  sales_total: number;
+  sales_count: number;
+  open_count: number;
+}
 
 interface SystemInfo {
   php: string;
@@ -53,16 +65,42 @@ function deploymentChecks(system: SystemInfo, isHttps: boolean): Check[] {
   ];
 }
 
-export default function Dashboard({ system }: PageProps<{ system: SystemInfo }>) {
+export default function Dashboard({ system, today }: PageProps<{ system: SystemInfo; today: Today }>) {
   const checks = deploymentChecks(system, window.location.protocol === "https:");
+  usePolling({ only: ["today"], intervalMs: 30_000 });
 
   return (
     <>
       <Head title="Dasbor" />
       <PageHeader
         title="Dasbor"
-        description="Ringkasan instalasi. Ganti halaman ini dengan KPI bisnis per proyek."
+        description="Penjualan hari ini dan status instalasi. Sesuaikan per proyek."
       />
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard
+          label="Penjualan hari ini"
+          value={<span className="numeric">{formatCurrency(today.sales_total)}</span>}
+          icon={BanknoteIcon}
+          description="Dari pesanan yang sudah selesai"
+        />
+        <StatCard
+          label="Pesanan selesai"
+          value={<span className="numeric">{formatNumber(today.sales_count)}</span>}
+          icon={ReceiptTextIcon}
+          description="Hari ini"
+        />
+        <StatCard
+          label="Menunggu pembayaran"
+          value={<span className="numeric">{formatNumber(today.open_count)}</span>}
+          icon={ClockIcon}
+          description={
+            <Link href={route("orders.index", { status: "baru" })} className="underline-offset-4 hover:underline">
+              Buka antrean pesanan
+            </Link>
+          }
+        />
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard

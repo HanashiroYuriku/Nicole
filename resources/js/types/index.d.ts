@@ -23,6 +23,8 @@ export interface FlashMessage {
   error?: string;
   warning?: string;
   info?: string;
+  /** The order just placed at the kiosk (KioskController::store). */
+  order?: PlacedOrder;
 }
 
 /** Props every page receives (HandleInertiaRequests::share). */
@@ -102,4 +104,69 @@ export interface ActivityLogRow {
   ip_address: string | null;
   created_at: string;
   user: Pick<User, "id" | "name" | "username"> | null;
+}
+
+/** Mirrors App\Enums\ProductCategory. */
+export type ProductCategory = "makanan" | "minuman" | "merchandise" | "jasa";
+
+/** Mirrors App\Enums\OrderStatus. */
+export type OrderStatus = "baru" | "selesai" | "batal";
+
+/** Mirrors App\Enums\PaymentMethod. */
+export type PaymentMethod = "tunai" | "qris" | "kartu";
+
+/** A row of the product list and the edit form (ProductQueryService::row). Money in rupiah. */
+export interface ProductRow {
+  id: number;
+  sku: string;
+  name: string;
+  category: ProductCategory;
+  price: number;
+  /** null: stock is not tracked (services). */
+  stock: number | null;
+  is_active: boolean;
+  image_url: string | null;
+  updated_at: string;
+}
+
+/** A product on the kiosk (ProductQueryService::catalog): active ones only. */
+export type KioskProduct = Pick<ProductRow, "id" | "name" | "category" | "price" | "stock" | "image_url">;
+
+export interface OrderItemRow {
+  id: number;
+  /** Name and price as they were at checkout. */
+  name: string;
+  price: number;
+  quantity: number;
+  line_total: number;
+}
+
+/** An order with its lines (OrderQueryService::row). */
+export interface OrderRow {
+  id: number;
+  /** e.g. "20261205-0007". */
+  number: string;
+  status: OrderStatus;
+  payment_method: PaymentMethod;
+  item_count: number;
+  subtotal: number;
+  tax: number;
+  /** Fraction, 0.11 = 11%. */
+  tax_rate: number;
+  total: number;
+  /** Name of the cashier who completed or cancelled it. */
+  handler: string | null;
+  handled_at: string | null;
+  created_at: string;
+  items: OrderItemRow[];
+}
+
+/** Flashed once after a kiosk checkout. */
+export interface PlacedOrder {
+  number: string;
+  total: number;
+  item_count: number;
+  payment_method: PaymentMethod;
+  /** Signed, valid for 30 minutes. */
+  receipt_url: string;
 }

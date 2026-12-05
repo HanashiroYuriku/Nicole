@@ -3,6 +3,8 @@ import {
   LayoutDashboardIcon,
   type LucideIcon,
   MonitorIcon,
+  PackageIcon,
+  ReceiptTextIcon,
   UsersIcon,
 } from "lucide-react";
 import { route } from "ziggy-js";
@@ -55,7 +57,22 @@ export const navigation: readonly NavGroup[] = [
         routeName: "kiosk.index",
         icon: MonitorIcon,
         description: "Buka layar kiosk",
-        keywords: ["pos", "kasir", "layar", "antrian"],
+        keywords: ["pos", "pesan", "layar", "self order"],
+      },
+      {
+        title: "Pesanan",
+        routeName: "orders.index",
+        icon: ReceiptTextIcon,
+        description: "Antrean pesanan kiosk: selesaikan atau batalkan",
+        keywords: ["order", "transaksi", "kasir", "bayar", "struk"],
+      },
+      {
+        title: "Produk",
+        routeName: "products.index",
+        icon: PackageIcon,
+        description: "Katalog, harga, dan stok",
+        keywords: ["barang", "item", "harga", "stok", "katalog"],
+        roles: ["admin"],
       },
     ],
   },

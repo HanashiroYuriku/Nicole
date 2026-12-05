@@ -3,7 +3,14 @@ declare module 'ziggy-js' {
   interface RouteList {
     "keep-alive": [],
     "kiosk.index": [],
-    "kiosk.receipt.demo": [],
+    "kiosk.orders.store": [],
+    "kiosk.receipt": [
+        {
+            "name": "order",
+            "required": true,
+            "binding": "id"
+        }
+    ],
     "login": [],
     "login.store": [],
     "logout": [],
@@ -11,6 +18,64 @@ declare module 'ziggy-js' {
     "profile.edit": [],
     "profile.update": [],
     "profile.password": [],
+    "orders.index": [],
+    "orders.export": [
+        {
+            "name": "format",
+            "required": true
+        }
+    ],
+    "orders.complete": [
+        {
+            "name": "order",
+            "required": true,
+            "binding": "id"
+        }
+    ],
+    "orders.cancel": [
+        {
+            "name": "order",
+            "required": true,
+            "binding": "id"
+        }
+    ],
+    "orders.receipt": [
+        {
+            "name": "order",
+            "required": true,
+            "binding": "id"
+        }
+    ],
+    "products.export": [
+        {
+            "name": "format",
+            "required": true
+        }
+    ],
+    "products.index": [],
+    "products.create": [],
+    "products.store": [],
+    "products.edit": [
+        {
+            "name": "product",
+            "required": true,
+            "binding": "id"
+        }
+    ],
+    "products.update": [
+        {
+            "name": "product",
+            "required": true,
+            "binding": "id"
+        }
+    ],
+    "products.toggle-active": [
+        {
+            "name": "product",
+            "required": true,
+            "binding": "id"
+        }
+    ],
     "users.export": [
         {
             "name": "format",

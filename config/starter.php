@@ -42,4 +42,20 @@ return [
         'max_age' => (int) env('MEDIA_CACHE_MAX_AGE', 60 * 60 * 24 * 7),
     ],
 
+    /*
+    | The store printed on receipts.
+    */
+    'store' => [
+        'name' => env('STORE_NAME', env('APP_NAME', 'Laravel')),
+        'address' => env('STORE_ADDRESS', ''),
+        'phone' => env('STORE_PHONE', ''),
+    ],
+
+    /*
+    | Tax added to every order, as a fraction: 0.11 = PPN 11%. 0 (the default)
+    | hides the tax line; most cooperatives are not VAT-registered (non-PKP).
+    | The rate is saved on each order, so changing it leaves old receipts as they were.
+    */
+    'order_tax_rate' => (float) env('ORDER_TAX_RATE', 0),
+
 ];

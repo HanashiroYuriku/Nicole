@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\OrderQueryService;
 use Illuminate\Foundation\Application;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -10,12 +11,13 @@ class DashboardController extends Controller
 {
     /**
      * The dashboard shows how this install is configured, which is the first
-     * thing to check after deploying to a new cPanel account. Replace or extend
-     * it with business KPIs (StatCard) per project.
+     * thing to check after deploying to a new cPanel account, plus today's sales
+     * from the example order module. Replace or extend it per project.
      */
-    public function __invoke(): Response
+    public function __invoke(OrderQueryService $orders): Response
     {
         return Inertia::render('dashboard', [
+            'today' => fn () => $orders->today(),
             'system' => [
                 'php' => PHP_VERSION,
                 'laravel' => Application::VERSION,

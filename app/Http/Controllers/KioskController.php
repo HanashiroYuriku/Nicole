@@ -2,44 +2,73 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Orders\PlaceOrder;
+use App\Enums\PaymentMethod;
+use App\Http\Requests\Orders\PlaceOrderRequest;
+use App\Models\Order;
+use App\Services\OrderQueryService;
+use App\Services\ProductQueryService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * The self-order screen. Public: customers order without signing in, then pay at
+ * the cashier, who completes the order on the Pesanan page.
+ */
 class KioskController extends Controller
 {
-    /**
-     * Demo screen for KioskLayout: `serverTime` is refreshed by usePolling
-     * (a partial reload of this one prop), the way a queue board or an order
-     * status screen would refresh its data without WebSockets.
-     */
-    public function index(): Response
+    /** How long the receipt link shown after checkout keeps working. */
+    private const RECEIPT_LINK_MINUTES = 30;
+
+    public function index(ProductQueryService $products): Response
     {
         return Inertia::render('kiosk/index', [
-            'serverTime' => fn () => now()->toIso8601String(),
+            // Polled, so prices and stock stay current on a screen left open all day.
+            'products' => fn () => $products->catalog(),
+            'taxRate' => (float) config('starter.order_tax_rate'),
+            'lowStock' => ProductQueryService::LOW_STOCK,
         ]);
     }
 
-    /** Sample data for ThermalReceiptLayout. A real module passes its transaction. */
-    public function receiptDemo(): Response
+    public function store(PlaceOrderRequest $request, PlaceOrder $action): RedirectResponse
     {
-        return Inertia::render('kiosk/receipt-demo', [
-            'receipt' => [
-                'store' => [
-                    'name' => 'Seleniasync',
-                    'address' => 'Jl. Contoh No. 1, Kota',
-                    'phone' => '0812-0000-0000',
-                ],
-                'number' => 'TRX-'.now()->format('Ymd').'-0001',
-                'cashier' => 'Riku',
-                'issued_at' => now()->toIso8601String(),
-                'lines' => [
-                    ['name' => 'Kopi Susu Gula Aren', 'qty' => 2, 'price' => 18000],
-                    ['name' => 'Roti Bakar Cokelat Keju Spesial', 'qty' => 1, 'price' => 22000],
-                    ['name' => 'Air Mineral 600ml', 'qty' => 3, 'price' => 5000],
-                ],
-                'paid' => 100000,
-                'payment_method' => 'Tunai',
-            ],
+        $order = $action->handle(
+            $request->validated('lines'),
+            PaymentMethod::from($request->validated('payment_method')),
+        );
+
+        // Inertia flash: shown once by the kiosk's confirmation dialog, never kept in history.
+        Inertia::flash('order', [
+            'number' => $order->number,
+            'total' => $order->total,
+            'item_count' => $order->item_count,
+            'payment_method' => $order->payment_method->value,
+            'receipt_url' => URL::temporarySignedRoute(
+                'kiosk.receipt',
+                now()->addMinutes(self::RECEIPT_LINK_MINUTES),
+                ['order' => $order->id],
+            ),
+        ]);
+
+        return back();
+    }
+
+    /** GET /kiosk/orders/{order}/receipt, signed: the link only exists right after checkout. */
+    public function receipt(Order $order): Response
+    {
+        return self::renderReceipt($order, route('kiosk.index'));
+    }
+
+    public static function renderReceipt(Order $order, string $backUrl): Response
+    {
+        $order->load(['items', 'handler:id,name']);
+
+        return Inertia::render('kiosk/receipt', [
+            'order' => OrderQueryService::row($order),
+            'store' => config('starter.store'),
+            'backUrl' => $backUrl,
         ]);
     }
 }

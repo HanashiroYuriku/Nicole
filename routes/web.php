@@ -7,6 +7,8 @@ use App\Http\Controllers\Auth\ProfileController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KeepAliveController;
 use App\Http\Controllers\KioskController;
+use App\Http\Controllers\OrderController;
+use App\Http\Controllers\ProductController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,7 +22,13 @@ Route::get('/keep-alive', KeepAliveController::class)
 // Public kiosk screens: customers use them without signing in.
 Route::prefix('kiosk')->name('kiosk.')->group(function () {
     Route::get('/', [KioskController::class, 'index'])->name('index');
-    Route::get('/receipt/demo', [KioskController::class, 'receiptDemo'])->name('receipt.demo');
+    Route::post('/orders', [KioskController::class, 'store'])
+        ->middleware('throttle:20,1')
+        ->name('orders.store');
+    // Signed: only the link handed out after checkout opens it.
+    Route::get('/orders/{order}/receipt', [KioskController::class, 'receipt'])
+        ->middleware('signed')
+        ->name('receipt');
 });
 
 Route::middleware('guest')->group(function () {
@@ -38,7 +46,25 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
 
+    // Orders: every signed-in role (admin, kasir).
+    Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('/orders/export/{format}', [OrderController::class, 'export'])
+        ->whereIn('format', TableExport::FORMATS)
+        ->middleware('throttle:10,1')
+        ->name('orders.export');
+    Route::patch('/orders/{order}/complete', [OrderController::class, 'complete'])->name('orders.complete');
+    Route::patch('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
+    Route::get('/orders/{order}/receipt', [OrderController::class, 'receipt'])->name('orders.receipt');
+
     Route::middleware('role:admin')->group(function () {
+        Route::get('/products/export/{format}', [ProductController::class, 'export'])
+            ->whereIn('format', TableExport::FORMATS)
+            ->middleware('throttle:10,1')
+            ->name('products.export');
+        // Updates with an image upload arrive as POST + _method=PUT (multipart).
+        Route::resource('products', ProductController::class)->except(['show', 'destroy']);
+        Route::patch('/products/{product}/toggle-active', [ProductController::class, 'toggleActive'])->name('products.toggle-active');
+
         Route::get('/users/export/{format}', [UserController::class, 'export'])
             ->whereIn('format', TableExport::FORMATS)
             ->middleware('throttle:10,1')

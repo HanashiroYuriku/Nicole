@@ -13,6 +13,14 @@ export const ACTIVITY_LABELS: Record<string, string> = {
   "user.activated": "Aktifkan pengguna",
   "user.deactivated": "Nonaktifkan pengguna",
   "user.exported": "Ekspor pengguna",
+  "product.created": "Tambah produk",
+  "product.updated": "Ubah produk",
+  "product.activated": "Aktifkan produk",
+  "product.deactivated": "Nonaktifkan produk",
+  "product.exported": "Ekspor produk",
+  "order.completed": "Selesaikan pesanan",
+  "order.cancelled": "Batalkan pesanan",
+  "order.exported": "Ekspor pesanan",
 };
 
 export function activityLabel(action: string): string {

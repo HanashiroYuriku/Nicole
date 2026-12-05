@@ -23,5 +23,10 @@ class DatabaseSeeder extends Seeder
             ['username' => 'riku'],
             ['name' => 'Riku', 'role' => UserRole::Kasir, 'password' => 'password', 'is_active' => true],
         );
+
+        // Sample catalog for trying the kiosk; a real store enters its own products.
+        if (! app()->isProduction()) {
+            $this->call(ProductSeeder::class);
+        }
     }
 }
