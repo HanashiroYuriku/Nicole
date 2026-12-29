@@ -1,61 +1,106 @@
 # Nicole
 
-A **Laravel + Inertia.js (no SSR) + React + TypeScript + MySQL** starter template that deploys
-to cPanel shared hosting: the production server needs only PHP and MySQL, with no Node.js,
-Redis or WebSocket.
+A **Laravel + Inertia.js (no SSR) + React + TypeScript + MySQL** starter template that deploys to cPanel shared hosting: the production server needs only PHP and MySQL, with no Node.js, Redis or WebSocket. It suits admin panels, POS/cashier apps and touch-screen kiosks. The UI is adapted from the Sandrone template (Next.js): design tokens, shadcn/ui components (`radix-nova`), the data table and the layouts.
 
-The UI is adapted from the Sandrone template (Next.js): design tokens, shadcn/ui components
-(`radix-nova`), the data table and the layouts. It suits admin panels, POS/cashier apps and
-touch-screen kiosks.
+> **Status:** Ready to use as a template; there is no i18n, and the app's UI and validation messages are in Indonesian.
 
-> **Status:** ready to use as a template (all five stages done). Deployment guide:
-> [DEPLOYMENT_CPANEL.md](DEPLOYMENT_CPANEL.md). Project context: [NICOLE.md](NICOLE.md).
->
-> **Language:** the app's UI, validation messages and the two documents above are in
-> Indonesian; there is no i18n. Indonesian identifiers that appear below are translated where
-> they first come up.
+## Technical Specifications
+
+* **Language:** PHP ^8.3 and TypeScript 6 (`strict`).
+* **Backend:** Laravel ^13, `inertiajs/inertia-laravel` ^3.8, `tightenco/ziggy` ^2.7.
+* **Frontend:** React 19, `@inertiajs/react` ^3.11, Vite 8, Tailwind CSS 4.
+* **Database:** MySQL / MariaDB. Sessions, cache and queue use the `database` driver.
+* **Exports:** `maatwebsite/excel` ^3.1 and `barryvdh/laravel-dompdf` ^3.1.
+* **Hosting:** cPanel shared hosting with PHP and MySQL.
+* **UI language:** Indonesian. [DEPLOYMENT_CPANEL.md](DEPLOYMENT_CPANEL.md) and [NICOLE.md](NICOLE.md) are also in Indonesian. Indonesian identifiers that appear below are translated where they first come up.
 
 ## Features
 
-- **Username sign-in** with the roles `admin`, `kasir` (cashier) and `kiosk` (the `role:`
-  middleware). An account can be deactivated, which signs it out of every device at once.
-- **The Users module as the reference pattern:** FormRequest → Action (transaction + log) →
-  QueryService, shared by the list page and the Excel/PDF export.
-- **Activity log:** who did what, when, from which IP, and what data changed.
-- **Kiosk ordering example:** a kiosk device signs in once with a `kiosk` account (which can
-  open only the kiosk screen), customers order without signing in themselves, and a cashier
-  takes payment and then completes the order or cancels it (the stock comes back). Prices, tax
-  and stock are recalculated on the server inside a transaction. It comes with a Products module
-  (images, stock, export) and receipts.
-- **Stock with history:** every change (opening stock, sale, cancellation, adjustment) is
-  recorded in `stock_movements`; unpaid orders are cancelled automatically and their stock
-  returned.
-- **Three layouts:** `AppLayout` (sidebar, header, Ctrl+K command palette, toasts),
-  `AuthLayout`, and `KioskLayout` (fullscreen, large touch targets, session kept alive).
-- **Server-side data table:** search, filters, date range, sorting and pagination are kept in
-  the URL, so a view can be bookmarked.
-- **Polling instead of WebSocket:** `usePolling` reloads selected props and pauses while the
-  tab is hidden.
-- **58/80 mm thermal receipts:** `ThermalReceiptLayout` prints only the receipt, with none of
-  the dashboard around it.
-- **Shared-hosting safeguards:** recovery from 419 errors (expired session), `https` forced
-  behind a proxy, asset versioning from `manifest.json`, and uploads served without
-  `symlink()`.
-- **Reliable downloads:** `DownloadButton` for Excel/PDF, carrying the active filters.
+1. **Username sign-in:** Accounts have the roles `admin`, `kasir` (cashier) and `kiosk` (the `role:` middleware), and deactivating an account signs it out of every device at once.
+2. **Users module as the reference pattern:** It follows FormRequest → Action (transaction + log) → QueryService, shared by the list page and the Excel/PDF export.
+3. **Activity log:** It records who did what, when, from which IP, and what data changed.
+4. **Kiosk ordering example:** A kiosk device signs in once with a `kiosk` account (which can open only the kiosk screen), customers order without signing in themselves, and a cashier takes payment and then completes the order or cancels it (the stock comes back).
+5. **Server-side checkout:** Prices, tax and stock are recalculated on the server inside a transaction.
+6. **Products module and receipts:** The kiosk example comes with products (images, stock, export) and receipts.
+7. **Stock with history:** Every change (opening stock, sale, cancellation, adjustment) is recorded in `stock_movements`, and unpaid orders are cancelled automatically with their stock returned.
+8. **Three layouts:** `AppLayout` (sidebar, header, Ctrl+K command palette, toasts), `AuthLayout`, and `KioskLayout` (fullscreen, large touch targets, session kept alive).
+9. **Server-side data table:** Search, filters, date range, sorting and pagination are kept in the URL, so a view can be bookmarked.
+10. **Polling instead of WebSocket:** `usePolling` reloads selected props and pauses while the tab is hidden.
+11. **58/80 mm thermal receipts:** `ThermalReceiptLayout` prints only the receipt, with none of the dashboard around it.
+12. **Shared-hosting safeguards:** It includes recovery from 419 errors (expired session), `https` forced behind a proxy, asset versioning from `manifest.json`, and uploads served without `symlink()`.
+13. **Reliable downloads:** `DownloadButton` handles Excel/PDF downloads and carries the active filters.
 
-## Stack
+## Architecture
 
-| Layer | Version |
-| --- | --- |
-| PHP | ^8.3 (Laravel 13) |
-| Backend | Laravel ^13, `inertiajs/inertia-laravel` ^3.8, `tightenco/ziggy` ^2.7 |
-| Frontend | React 19, TypeScript 6 (`strict`), Vite 8, Tailwind CSS 4, `@inertiajs/react` ^3.11 |
-| Database | MySQL / MariaDB. Sessions, cache and queue use the `database` driver |
+The backend is a Laravel app split into controllers, actions, services and models, and it renders React pages through Inertia. Actions change data, and query services build the lists for pages and exports.
 
-## Local setup
+### Dependency Direction
 
-You need PHP 8.3+ (extensions `zip`, `gd`, `fileinfo`, `xml`, `mbstring`, `pdo_mysql`,
-`bcmath`), Composer, MySQL and Node.js 20.19+. On Windows, Laragon provides all of them.
+An arrow means "references".
+
+```mermaid
+flowchart TD
+    Routes --> Controllers
+    Routes --> Exports
+    Controllers --> Requests[Form Requests]
+    Controllers --> Actions
+    Controllers --> Services
+    Controllers --> Exports
+    Controllers --> Models
+    Controllers --> Enums
+    Controllers --> Support
+    Commands[Console Commands] --> Actions
+    Commands --> Services
+    Commands --> Models
+    Commands --> Enums
+    Actions --> Services
+    Actions --> Models
+    Actions --> Enums
+    Actions --> Support
+```
+
+### Request Flow
+
+1. A route in `routes/web.php` applies the middleware, such as `auth`, `active` and `role:`.
+2. For actions that take input, a FormRequest validates it.
+3. The controller calls an Action, which changes data inside a transaction.
+4. For list pages and exports, the controller asks a QueryService to build the list.
+5. The controller returns an Inertia page, a redirect or a download.
+
+## Project Structure
+
+```text
+app/
+  Actions/                Data changes: orders, products, users
+  Console/Commands/       stock:check, orders:expire
+  Enums/                  Status, type and role values
+  Exports/                Excel/PDF exports
+  Http/                   Controllers, middleware, FormRequests
+  Models/                 Eloquent models
+  Services/               Activity log, stock and list queries
+  Support/                List query, media URL, images, user sessions
+config/                   Configuration (see starter.php)
+database/                 Migrations, factories, seeders
+lang/id/                  Indonesian messages
+resources/js/
+  app.tsx                 Entry: default layout per page folder, flash toasts, 419 handling
+  pages/                  Inertia pages (auth/* → AuthLayout, kiosk/* → KioskLayout, others → AppLayout)
+  layouts/                AppLayout, AuthLayout, KioskLayout
+  components/ui/          shadcn/ui primitives (edited in place)
+  components/data-table/  Server-side TanStack Table + useTableQuery (state in the URL)
+  components/form/        Field wrappers for Inertia's useForm
+  components/             DownloadButton, DateRangeFilter, ThermalReceiptLayout
+  hooks/                  usePolling, useKeepAlive, useTheme, …
+  lib/                    utils, session-guard (flash + 419), csrf, url, visit
+  types/                  User, PageProps, PaginatedData<T>, FlashMessage, FilterParams
+routes/                   web.php, media.php, console.php
+scripts/                  release.php
+tests/Feature/            Feature tests
+```
+
+## Getting Started
+
+**Prerequisites:** PHP 8.3+ (extensions `zip`, `gd`, `fileinfo`, `xml`, `mbstring`, `pdo_mysql`, `bcmath`), Composer, MySQL and Node.js 20.19+. On Windows, Laragon provides all of them.
 
 ```bash
 composer install
@@ -66,6 +111,78 @@ npm install
 composer dev                  # php artisan serve + vite, open http://localhost:8000
 ```
 
+The app runs at `http://localhost:8000`.
+
+## Use as a Template
+
+1. Make your own copy of this repository.
+2. Follow [Getting Started](#getting-started).
+3. Set `APP_NAME`, `DB_DATABASE` and the `STORE_*` values in `.env`.
+4. Build new modules in the shape of the Users module.
+
+## Configuration
+
+| File | Purpose | What to do with it |
+| --- | --- | --- |
+| `.env.example` | Sample environment settings | Copy it to `.env` and fill in your values |
+| `config/starter.php` | Starter template settings | Read them through `config()` |
+
+| Setting | Default in `.env.example` | Purpose |
+| --- | --- | --- |
+| `APP_NAME` | `Nicole` | Application name |
+| `APP_ENV` | `local` | Environment |
+| `APP_KEY` | empty | Application key, set by `php artisan key:generate` |
+| `APP_DEBUG` | `true` | Debug mode |
+| `APP_URL` | `http://localhost:8000` | Application address |
+| `APP_TIMEZONE` | `Asia/Jakarta` | Time zone |
+| `APP_LOCALE` | `id` | Locale |
+| `APP_FALLBACK_LOCALE` | `en` | Fallback locale |
+| `APP_FAKER_LOCALE` | `id_ID` | Locale for fake data |
+| `APP_MAINTENANCE_DRIVER` | `file` | Maintenance mode driver |
+| `BCRYPT_ROUNDS` | `12` | Password hashing cost |
+| `LOG_CHANNEL` | `daily` | Log channel |
+| `LOG_STACK` | `single` | Channels of the log stack |
+| `LOG_DEPRECATIONS_CHANNEL` | `null` | Channel for deprecation warnings |
+| `LOG_LEVEL` | `debug` | Lowest level that is logged |
+| `LOG_DAILY_DAYS` | `14` | Days that daily logs are kept |
+| `DB_CONNECTION` | `mysql` | Database driver (use utf8mb4) |
+| `DB_HOST` | `127.0.0.1` | Database host |
+| `DB_PORT` | `3306` | Database port |
+| `DB_DATABASE` | `nicole` | Database name |
+| `DB_USERNAME` | `root` | Database user |
+| `DB_PASSWORD` | empty | Database password |
+| `SESSION_DRIVER` | `database` | Session storage |
+| `SESSION_LIFETIME` | `120` | Session lifetime in minutes |
+| `SESSION_ENCRYPT` | `false` | Session encryption |
+| `SESSION_PATH` | `/` | Session cookie path |
+| `SESSION_DOMAIN` | `null` | Session cookie domain |
+| `SESSION_SECURE_COOKIE` | `false` | Set to `true` in production behind https |
+| `CACHE_STORE` | `database` | Cache storage |
+| `QUEUE_CONNECTION` | `database` | Queue driver |
+| `BROADCAST_CONNECTION` | `log` | Broadcast driver |
+| `FILESYSTEM_DISK` | `local` | Default filesystem disk |
+| `FORCE_HTTPS` | commented out (`true` when `APP_ENV=production`) | Forces `https://` in every generated URL |
+| `TRUSTED_PROXIES` | `*` | Proxies whose `X-Forwarded-*` headers are trusted: `*` or a comma-separated IP list |
+| `MEDIA_SERVE_MODE` | `route` | `route` serves uploads through `/media`; `url` uses the disk URL |
+| `PUBLIC_DISK_ROOT` | commented out | Upload folder, only with `MEDIA_SERVE_MODE=url` when `symlink()` is blocked |
+| `PUBLIC_DISK_URL` | commented out | Upload URL, used with `PUBLIC_DISK_ROOT` |
+| `STORE_NAME` | `Seleniasync` | Store name printed on receipts |
+| `STORE_ADDRESS` | empty | Store address printed on receipts |
+| `STORE_PHONE` | empty | Store phone printed on receipts |
+| `ORDER_TAX_RATE` | `0` | Tax on orders as a fraction (`0.11` = PPN 11%); `0` hides the tax line |
+| `ORDER_EXPIRE_MINUTES` | `30` | Unpaid kiosk orders are cancelled after this many minutes (needs the scheduler cron); `0` = never |
+| `MAIL_MAILER` | `log` | Mail driver |
+| `MAIL_SCHEME` | `null` | Mail scheme |
+| `MAIL_HOST` | `127.0.0.1` | Mail server host |
+| `MAIL_PORT` | `2525` | Mail server port |
+| `MAIL_USERNAME` | `null` | Mail user |
+| `MAIL_PASSWORD` | `null` | Mail password |
+| `MAIL_FROM_ADDRESS` | `hello@example.com` | Sender address |
+| `MAIL_FROM_NAME` | `${APP_NAME}` | Sender name |
+| `VITE_APP_NAME` | `${APP_NAME}` | Application name for the frontend |
+
+## Usage
+
 Sample accounts from the seeder (password `password`; change them right away on a real server):
 
 | Username | Name | Role |
@@ -74,49 +191,11 @@ Sample accounts from the seeder (password `password`; change them right away on 
 | `riku` | Riku | Kasir (cashier) |
 | `kiosk` | Kiosk Seleniasync | Kiosk (one account per kiosk device) |
 
-Outside production the seeder also creates 12 sample products for the Seleniasync store. To try
-the flow, sign in as `kiosk` and order a few products, then in another browser (or a private
-window) sign in as `riku` and complete the order under the **Pesanan** (Orders) menu.
-
-## Commands
-
-| Command | What it does |
-| --- | --- |
-| `composer dev` | PHP server + Vite dev server |
-| `npm run build` | Builds the assets into `public/build/` (the folder uploaded to cPanel) |
-| `npm run typecheck` | `tsc --noEmit` |
-| `php artisan test` | Feature tests (in-memory SQLite) |
-| `composer types:routes` | Regenerates the Ziggy route types after adding routes |
-| `composer release` | A ZIP ready to upload to cPanel (code + production `vendor/` + `public/build/`) |
-
-## Deployment
-
-The production server needs no Node.js, Composer or SSH. `composer release` on your machine
-produces one ZIP: upload it to cPanel, extract it, fill in `.env` and run the migrations. The
-full steps, including a local LAN server without SSL and a list of common problems, are in
-[DEPLOYMENT_CPANEL.md](DEPLOYMENT_CPANEL.md) (in Indonesian).
-
-## Frontend structure (`resources/js`)
-
-```text
-app.tsx                 Entry: default layout per page folder, flash toasts, 419 handling
-pages/                  Inertia pages (auth/* → AuthLayout, kiosk/* → KioskLayout, others → AppLayout)
-layouts/                AppLayout, AuthLayout, KioskLayout
-components/ui/          shadcn/ui primitives (edited in place)
-components/data-table/  Server-side TanStack Table + useTableQuery (state in the URL)
-components/form/        Field wrappers for Inertia's useForm
-components/             DownloadButton, DateRangeFilter, ThermalReceiptLayout
-hooks/                  usePolling, useKeepAlive, useTheme, …
-lib/                    utils, session-guard (flash + 419), csrf, url, visit
-types/                  User, PageProps, PaginatedData<T>, FlashMessage, FilterParams
-```
+Outside production the seeder also creates 12 sample products for the Seleniasync store. To try the flow, sign in as `kiosk` and order a few products, then in another browser (or a private window) sign in as `riku` and complete the order under the **Pesanan** (Orders) menu.
 
 ## Database
 
-The schema is written as **Laravel migrations** in `database/migrations/` (code first). The
-migrations are the single source of truth, so every table change goes through a new migration
-file, never a direct edit in phpMyAdmin. Money is stored as **integer rupiah** (no decimals).
-Status and type columns are strings whose values are guarded by PHP enums in `app/Enums/`.
+The schema is written as **Laravel migrations** in `database/migrations/` (code first). The migrations are the single source of truth, so every table change goes through a new migration file, never a direct edit in phpMyAdmin. Money is stored as **integer rupiah** (no decimals). Status and type columns are strings whose values are guarded by PHP enums in `app/Enums/`.
 
 The stored values are Indonesian:
 
@@ -236,11 +315,7 @@ erDiagram
 
 ### Stock rules
 
-`products.stock` is a balance updated **in the same transaction** as each new row in
-`stock_movements`, through a single path: `StockService::move()`, with the product row locked
-`FOR UPDATE`. There is no periodic sync, so the balance is never behind, and no page ever sums
-the whole history (the `(product_id, id)` index serves the latest entries).
-`php artisan stock:check` compares each balance with its history total as a safety net.
+`products.stock` is a balance updated **in the same transaction** as each new row in `stock_movements`, through a single path: `StockService::move()`, with the product row locked `FOR UPDATE`. There is no periodic sync, so the balance is never behind, and no page ever sums the whole history (the `(product_id, id)` index serves the latest entries). `php artisan stock:check` compares each balance with its history total as a safety net.
 
 | Event | `type` | `quantity` |
 | --- | --- | --- |
@@ -251,37 +326,65 @@ the whole history (the `(product_id, id)` index serves the latest entries).
 
 ## Rules worth knowing
 
-- **File downloads** (Excel, PDF, print pages) always go through `<DownloadButton>` or
-  `downloadFile()`, which render a plain `<a href>`. Never use Inertia's `<Link>` or
-  `router.get()` for them.
-- **Polling** replaces WebSocket: `usePolling({ only: ["prop"] })`. In the controller, send the
-  polled prop as a closure (`'prop' => fn () => ...`).
-- **Uploaded files** get their URL from `App\Support\MediaUrl::for($path)`, not
-  `Storage::url()`, so they still work on hosts that block `symlink()` (`MEDIA_SERVE_MODE`).
+- **File downloads** (Excel, PDF, print pages) always go through `<DownloadButton>` or `downloadFile()`, which render a plain `<a href>`. Never use Inertia's `<Link>` or `router.get()` for them.
+- **Polling** replaces WebSocket: `usePolling({ only: ["prop"] })`. In the controller, send the polled prop as a closure (`'prop' => fn () => ...`).
+- **Uploaded files** get their URL from `App\Support\MediaUrl::for($path)`, not `Storage::url()`, so they still work on hosts that block `symlink()` (`MEDIA_SERVE_MODE`).
 - **Flash:** `return back()->with('success', '...')` shows as a toast.
-- **Configuration** is read through `config()` (see `config/starter.php`), never `env()` outside
-  the config folder, so it keeps working after `php artisan config:cache`.
+- **Configuration** is read through `config()` (see `config/starter.php`), never `env()` outside the config folder, so it keeps working after `php artisan config:cache`.
+
+## Deployment
+
+The production server needs no Node.js, Composer or SSH. `composer release` on your machine produces one ZIP: upload it to cPanel, extract it, fill in `.env` and run the migrations. For scheduled tasks, one cPanel cron runs `php artisan schedule:run` every minute. The full steps, including a local LAN server without SSL and a list of common problems, are in [DEPLOYMENT_CPANEL.md](DEPLOYMENT_CPANEL.md) (in Indonesian).
 
 ## For AI agents
 
-Project context, decisions, status and conventions are in [NICOLE.md](NICOLE.md) (in
-Indonesian). `CLAUDE.md` and `AGENTS.md` only point to that file.
+Project context, decisions, status and conventions are in [NICOLE.md](NICOLE.md) (in Indonesian). `CLAUDE.md` and `AGENTS.md` only point to that file.
+
+## Development
+
+| Command | What it does |
+| --- | --- |
+| `composer setup` | Installs dependencies, creates `.env` if missing, generates the key, migrates and builds the assets |
+| `composer dev` | PHP server + Vite dev server |
+| `npm run dev` | Vite dev server only |
+| `npm run build` | Builds the assets into `public/build/` (the folder uploaded to cPanel) |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run check` | Type check, then build |
+| `php artisan test` | Feature tests (in-memory SQLite) |
+| `composer test` | Clears the config cache, then runs the tests |
+| `php artisan stock:check` | Compares stock balances with the stock history |
+| `composer types:routes` | Regenerates the Ziggy route types after adding routes |
+| `composer release` | A ZIP ready to upload to cPanel (code + production `vendor/` + `public/build/`) |
+
+### Pre-Push Checklist
+
+Before committing and pushing, run the verification suite locally:
+
+```bash
+# 1. Type check and build the frontend
+npm run check
+
+# 2. Run the tests
+composer test
+```
+
+## Known Limitations
+
+* There is no i18n. The UI and validation messages are in Indonesian.
+* Unpaid orders are cancelled automatically only when the scheduler runs (`php artisan schedule:run`).
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE)
 
 ## Credits & Acknowledgements
 
-- **Hanashiro Yuriku | Dionisius Geovanni Caesario**
-- **Claude Code** - _AI Pair Programmer_
+* **Hanashiro Yuriku | Dionisius Geovanni Caesario**
+* **Claude Code** - _AI Pair Programmer_
   Adapted the Sandrone UI to Laravel + Inertia and implemented the template's core: layouts,
   server-side data table, polling, thermal receipt printing and the shared-hosting safeguards,
   verifying every stage with type checks, builds, feature tests and in-browser rendering.
-- **Gemini** - _AI Pair Programmer_
-  Served as a technical consultant and coding assistant, providing architectural insights and
-  collaborative debugging throughout the development journey.
+* **Yuriku & Agents** - *Personal AI team, powered by Claude*
+  Tokiha (Application Maintainer): prepared this README.
 
-  **Disclaimer:** _The name Nicole used in this template is inspired by a character from Genshin
-  Impact. This project is open-source, purely for personal/educational purposes, and is not
-  affiliated with, endorsed, or sponsored by HoYoverse/Cognosphere._
+**Disclaimer:** *The name Nicole used in this template is inspired by a character from Genshin Impact. This project is open-source, purely for personal/educational purposes, and is not affiliated with, endorsed, or sponsored by HoYoverse/Cognosphere.*
